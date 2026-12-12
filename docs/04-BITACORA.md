@@ -1127,3 +1127,18 @@ Autorización expresa del usuario para iniciar la etapa de implementación.
 - Cierre de la app al cortar red: aceptado (CHK-047).
 - **Siguiente acción:** ninguna en el repositorio. Revisión humana final del equipo y decisión sobre formato Word/PDF (G4).
 - **Autorización necesaria:** ninguna adicional para este commit; cualquier nuevo `push` requiere autorización expresa.
+
+## CHK-050 - Reconciliación documental del estado de EVA2
+
+- **Fecha:** 2026-12-12
+- **Agente:** agente OMP
+- **Objetivo:** alinear el estado de implementación, pruebas y entrega entre las reglas, decisiones, requisitos, plan de pruebas y README.
+- **Estado:** `VALIDACIÓN PARCIAL`; cambio documental, sin modificaciones funcionales. G1, G3 y G4 permanecen parciales.
+- **Requisitos asociados:** RF-01 a RF-13 (estado documentado); gates G1, G3 y G4.
+- **Pruebas asociadas:** no se ejecutaron pruebas funcionales; el ajuste no cambia código.
+- **Commit real:** pendiente de commit local. No se hizo push.
+- **Archivos cambiados:** `AGENTS.md`, `README.md`, `docs/01-REQUISITOS-RUBRICA.md`, `docs/02-DECISIONES-ARQUITECTURA.md`, `docs/03-PLAN-PRUEBAS.md` y `docs/04-BITACORA.md`.
+- **Verificaciones:** checkout inicial limpio en `main`, `HEAD` `8f7b9a0`; Node `v24.19.0`, npm `11.17.0`; `adb` y Context7 no disponibles. Un validador Node comprobó 90 enlaces relativos, 45 archivos de evidencia y consistencia de estados entre `README.md` y `docs/03`: `PASS`. `prettier --check .` no se repitió porque el clon no tiene `node_modules` ni Prettier local. Las pruebas históricas se conservan con sus checkpoint de origen.
+- **Riesgos:** build nativo Android no ejecutado; CP-MOV-06 conserva la limitación aceptada de Expo Go/Metro. G1 queda parcial porque no se repitió `npm ci` tras los últimos cambios; G4 queda parcial por la decisión vigente de no entregar Word/PDF.
+- **Siguiente acción:** revisión final de los documentos; decidir si se reabre G4 o se autoriza otra funcionalidad.
+- **Autorización necesaria:** cualquier nueva etapa funcional y todo `push` requieren autorización expresa.

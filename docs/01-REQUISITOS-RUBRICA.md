@@ -66,11 +66,11 @@ Puntajes leídos de `Rúbrica_U2.pdf` (niveles Bajo / Medio / Alto / Sobresalien
 
 ## 6. Checklist de entrega (formato del enunciado)
 
-- [ ] Portada: título, asignatura e integrantes (Lukas Covarrubias y Sebastian Morales) presentes en el README. Profesor: Boris Marcelo Belmar Muñoz (chat del docente). Logo institucional: `./docs/assets/logo-instituto-profesional-san-sebastian.png` (commit `0f91064`).
+- [x] Portada: título, asignatura e integrantes (Lukas Covarrubias y Sebastian Morales) presentes en el README. Profesor: Boris Marcelo Belmar Muñoz (chat del docente). Logo institucional: `./docs/assets/logo-instituto-profesional-san-sebastian.png` (commit `0f91064`).
 - [x] Desarrollo de los ítems temáticos o instrucciones de la tarea: README secciones 1 a 15.
 - [ ] Archivo Word o PDF: NO CUMPLIDO por decisión del usuario (2026-11-22): entrega solo en Markdown (`README.md`), sin Word ni PDF. Riesgo registrado en README sección 16.1.
 - [ ] Nombre del archivo: `EVA2_APLICACIONES_MOVILES_LUKAS_COVARRUBIAS_SEBASTIAN_MORALES` (decisión del usuario; difiere de `EVU2_APELLIDO_NOMBRE` del enunciado, ver `docs/04` CHK-002). NO CUMPLIDO sin archivo Word o PDF.
 - [ ] Arial 12; interlineado 1,15; alineación justificada; páginas numeradas: NO CUMPLIDO en Markdown.
-- [x] Evidencias de `docs/evidencias/` referenciadas en README sección 10 (EV-01 a EV-32).
+- [x] Evidencias de `docs/evidencias/` referenciadas en README sección 10 (EV-01 a EV-45).
 - [x] Exención de APIs: confirmada por escrito por el profesor (README sección 16.3).
 - [x] Riesgo de stack explicado: README sección 6.1 y `docs/02`, sección 4.

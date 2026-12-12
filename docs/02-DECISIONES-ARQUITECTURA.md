@@ -29,20 +29,19 @@
 
 ```
 src/
-  app/                 rutas Expo Router: _layout.tsx, index.tsx, login.tsx, register.tsx,
-                       tasks/new.tsx, tasks/[id].tsx
-  features/auth/       contexto, reducer, servicio de hash
-  features/tasks/      contexto, reducer, componentes, validación
-  features/camera/     hook usePhotoCapture: pide permiso, toma foto, devuelve uri | null
-  features/location/   hook useCurrentLocation: pide permiso, devuelve { latitud, longitud } | null
-  db/                  apertura de SQLite, migraciones iniciales, consultas
+  app/                 rutas Expo Router: `_layout.tsx`, `index.tsx`, `login.tsx`, `register.tsx`, `tasks/`
+  components/          `ActionButton.tsx`, `BackButton.tsx`
+  db/                  migración y acceso a SQLite
+  features/auth/       registro, login, hash y sesión local
+  features/tasks/      CRUD, filtros, validación y estado de tareas
+  features/camera/     captura y almacenamiento local de fotos
+  features/location/   lectura GPS de una sola vez
   theme/tokens.ts      tokens de diseño
-  components/          componentes reutilizables sin lógica de negocio
 ```
 
 Esta estructura es la única aprobada. Crear un directorio o capa nueva requiere aprobación.
 
-Estado real (CHK-004): existen `src/app/_layout.tsx`, `src/app/index.tsx`, `src/components/ActionButton.tsx`, `src/features/tasks/` (componentes, modelo, validación) y `src/theme/tokens.ts`. Pendientes de esta estructura: `src/app/login.tsx`, `register.tsx`, `tasks/new.tsx`, `tasks/[id].tsx`; `src/features/auth`, `camera`, `location`; `src/db`.
+Estado revisado en CHK-050: RF-01 a RF-13 están implementados; las rutas, módulos y pruebas automatizadas constan en el repositorio. La validación de producto y sus riesgos se detallan en `README.md` y `docs/03`.
 
 ## 3. Modelo de datos (SQLite)
 
@@ -79,15 +78,15 @@ sesion(
 
 ## 4. Justificación del stack frente a Capacitor (requisito del enunciado)
 
-| Función            | Capacitor / Ionic (enunciado)  | Expo / React Native (aprobado)  | Ventaja medible                    |
-| ------------------ | ------------------------------ | ------------------------------- | ---------------------------------- |
-| Cámara             | Capacitor Camera               | `expo-camera`                   | NO VERIFICADO (sin implementación) |
-| Ubicación          | Capacitor Geolocation          | `expo-location`                 | NO VERIFICADO                      |
-| Persistencia local | Capacitor Preferences / SQLite | `expo-sqlite`                   | NO VERIFICADO                      |
-| CLI                | Ionic CLI                      | `npx expo start`                | NO VERIFICADO                      |
-| UI                 | Componentes Ionic              | Componentes RN con `StyleSheet` | NO VERIFICADO                      |
+| Función            | Capacitor / Ionic (enunciado)  | Expo / React Native (aprobado)  | Estado y evidencia                                                                          |
+| ------------------ | ------------------------------ | ------------------------------- | ------------------------------------------------------------------------------------------- |
+| Cámara             | Capacitor Camera               | `expo-camera`                   | Implementada; pruebas CP-PER-01/02 y casos Android CP-MOV-02/03.                            |
+| Ubicación          | Capacitor Geolocation          | `expo-location`                 | Implementada; pruebas CP-GPS-01/02 y casos Android CP-MOV-04/05.                            |
+| Persistencia local | Capacitor Preferences / SQLite | `expo-sqlite`                   | Implementada; autenticación y tareas persisten localmente (CHK-006/007/016).               |
+| CLI                | Ionic CLI                      | `npx expo start`                | Expo Go + Metro verificados; build nativo Android no ejecutado (decisión 16).               |
+| UI                 | Componentes Ionic              | Componentes RN con `StyleSheet` | Pantallas implementadas; evidencia Android en `README.md`, sección 4.3.                     |
 
-Ninguna ventaja se declara sin evidencia de la implementación. La columna se completa solo con pruebas o mediciones reales.
+La tabla registra tecnologías y evidencia disponible; no afirma superioridad ni ventajas cuantitativas no medidas.
 
 ## 5. Permisos: política
 
@@ -101,4 +100,4 @@ Ninguna ventaja se declara sin evidencia de la implementación. La columna se co
 - **APIs externas no implementadas.** RUB-04 y RUB-05 (48 puntos) no cubiertos. Exención confirmada por escrito por el profesor (README sección 16.3): solo se evalúa la conexión con APIs internas del dispositivo. Sin implementación, no se declara Sobresaliente.
 - **Stack distinto del enunciado.** Ionic + Capacitor pedido; React Native + Expo aprobado. Explicar en la entrega con la tabla de la sección 4.
 - **Sin pruebas de integración de red** (no hay red que probar).
-- **Expo Go como runtime.** Compatibilidad de `expo-sqlite`, `expo-camera`, `expo-location` y `expo-crypto` con Expo Go del SDK 58: NO VERIFICADO; confirmar con Context7 antes de implementar (`AGENTS.md` sección 3).
+- **Expo Go como runtime.** Los flujos de `expo-sqlite`, `expo-camera`, `expo-location` y `expo-crypto` se ejercitaron en la app con Expo Go según `README.md` y `docs/03`. Esto no valida un build nativo, que no se ejecutó. CP-MOV-06 conserva el riesgo aceptado de Expo Go al perder la conexión con Metro (CHK-047).

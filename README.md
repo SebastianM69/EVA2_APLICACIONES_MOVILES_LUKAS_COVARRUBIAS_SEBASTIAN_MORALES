@@ -128,7 +128,7 @@ Nota sobre "Manual (sin caso propio)": RF-07 se verifica en la navegación de la
 
 ### 4.2. Pruebas automatizadas
 
-- Suite Jest: última ejecución completa registrada 7 suites y 22 pruebas aprobadas (CHK-022 en [`docs/04`](./docs/04-BITACORA.md)).
+- Suite Jest: última ejecución completa registrada 7 suites y 24 pruebas aprobadas (CHK-040 en [`docs/04`](./docs/04-BITACORA.md)).
 - Verificación de tipos (`tsc --noEmit`) y lint sin errores (CHK-034; repetido en CHK-036, 2026-11-22: `tsc` exit 0 y `eslint .` sin errores).
 
 ### 4.3. Pruebas en Android
@@ -154,9 +154,9 @@ Dispositivos de prueba:
 | Gate                      | Criterio                                                        | Estado                                                                                                                                                               |
 | ------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | G0 — Planificación        | Reglas, requisitos y decisiones aprobados por el usuario        | APROBADO (2026-11-21)                                                                                                                                                |
-| G1 — Reproducibilidad     | `npm ci`, `expo install --check`, Jest, arranque con Expo       | PARCIAL: `prettier --check .` y `expo install --check` pasan (2026-11-22). Jest y arranque con Expo verificados en CHK previos. `npm ci` no ejecutado en esta sesión |
-| G2 — Funciones esenciales | RF-01 a RF-13 y casos automatizados aprobados                   | APROBADO: RF-13 por decisión del usuario con riesgo aceptado (CHK-047); build nativo no ejecutado                                                                    |
-| G3 — UX Android           | CP-MOV-01 a CP-MOV-06 con evidencia auténtica y revisión humana | Defecto aceptado al cortar red por conexión con Metro (`EV-30`, CHK-047)                                                                                             |
+| G1 — Reproducibilidad     | `npm ci`, `expo install --check`, Jest, arranque con Expo       | PARCIAL: `npm ci` limpio pasó con 1281 paquetes (CHK-022), pero no se repitió tras los últimos cambios; `expo install --check` y `prettier --check .` pasaron (commit `8f7b9a0`); Jest: 7 suites, 24/24 (CHK-040); Expo Go + Metro inició (CHK-004). |
+| G2 — Funciones esenciales | RF-01 a RF-13 y casos automatizados aprobados                   | APROBADO: RF-13 por decisión del usuario con riesgo aceptado (CHK-047); build nativo no ejecutado. Jest: 7 suites, 24/24 (CHK-040). |
+| G3 — UX Android           | CP-MOV-01 a CP-MOV-06 con evidencia auténtica y revisión humana | PARCIAL: CP-MOV-06 mantiene la limitación aceptada al cortar la conexión con Metro (`EV-30`, `EV-44`, CHK-047); build nativo no ejecutado. |
 | G4 — Entrega              | Checklist de la sección 16 completo                             | PARCIAL: README como documento de entrega (decisión del usuario, 2026-11-22). Pendiente: formato Word/PDF (sección 16)                                               |
 
 ---
@@ -495,7 +495,7 @@ npm run format:check
 | Comando                | Qué hace                                           | Última verificación            |
 | ---------------------- | -------------------------------------------------- | ------------------------------ |
 | `npm run typecheck`    | `tsc --noEmit`                                     | Sin errores (CHK-034)          |
-| `npm test`             | Jest con `jest-expo`, en serie                     | 7 suites, 22 pruebas (CHK-022) |
+| `npm test`             | Jest con `jest-expo`, en serie                     | 7 suites, 24 pruebas (CHK-040) |
 | `npm run lint`         | ESLint                                             | Sin errores (CHK-034)          |
 | `npm run format:check` | Prettier en `src/`, configuración y `package.json` | Pasa (CHK-034)                 |
 

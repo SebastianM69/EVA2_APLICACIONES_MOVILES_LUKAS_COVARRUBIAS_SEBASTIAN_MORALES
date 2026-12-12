@@ -3,8 +3,8 @@
 > **Proyecto:** To-Do móvil ampliada — Desarrollo de Aplicaciones Móviles, Unidad 2
 > **Ubicación:** raíz del repositorio Git
 > **Versión documental:** 1.0 — reglas de desarrollo aprobadas por el usuario el 2026-11-21
-> **Estado:** reglas aprobadas; implementación **en curso**. Base de código y ejecución Expo Go verificadas (ver `docs/04`, CHK-003 y CHK-004).
-> **Alcance inmediato:** el indicado en el último checkpoint de `docs/04`. Etapas nuevas requieren autorización expresa (sección 5).
+> **Estado:** reglas aprobadas; RF-01 a RF-13 implementados según el código y `README.md`. La validación académica sigue parcial: G1, G3 y G4 (`README.md`, sección 4.4; `docs/03`, sección 3).
+> **Alcance inmediato:** CHK-049 no dejó tareas de código pendientes. La reconciliación documental vigente se registra en CHK-050; toda etapa nueva requiere autorización expresa (sección 5).
 
 ## 1. Propósito y aplicación
 
@@ -194,8 +194,8 @@ No reportar como creado, probado, publicado o aprobado nada que no se haya verif
 
 ## 12. Estado de referencia
 
-- Carpeta del proyecto: `EVA2_APLICACIONES_MOVILES_LUKAS COVARRUBIAS_SEBASTIAN  MORALES` (doble espacio antes de `MORALES`).
-- Repositorio Git, rama `main`, remoto `origin` (GitHub). Último commit de código: `a2e5b8f` (ver `docs/04`, CHK-003 y CHK-004).
-- Código base existente: `src/app/` (`_layout.tsx`, `index.tsx`), `src/components/`, `src/features/tasks/` (modelo, validación, formulario), `src/theme/tokens.ts`. Dependencias instaladas según `package.json` y `package-lock.json`.
-- Ejecución verificada: Expo Go + Metro (`npx expo start --android`). Build nativo no viable en el equipo actual (ver `docs/02`, decisión 16).
-- Pendiente para nuevas etapas (autenticación, SQLite, cámara, GPS): autorización expresa (sección 5) y consulta a Context7 (sección 3).
+- La raíz del repositorio es `.`; rama `main`, remoto `origin` (GitHub). Consultar `git status` y `git log` antes de cada tarea; los commits y su alcance constan en `docs/04`.
+- RF-01 a RF-13 están implementados. La estructura vigente incluye `src/app/`, `src/components/`, `src/db/`, `src/features/auth/`, `src/features/tasks/`, `src/features/camera/`, `src/features/location/` y `src/theme/`.
+- Los flujos de Android se documentan en `README.md`, sección 4.3, y `docs/03`. Expo Go + Metro se usó para las pruebas; el build nativo no se ejecutó y el riesgo de CP-MOV-06 sigue aceptado (CHK-047).
+- Gates actuales: G1 `PARCIAL` (instalación limpia no repetida tras los últimos cambios), G3 `PARCIAL` (limitación de Expo Go al cortar Metro) y G4 `PARCIAL` (sin archivo Word/PDF), según `README.md`, sección 4.4, y `docs/03`, sección 3.
+- CHK-049 no dejó una tarea funcional abierta. No iniciar una etapa nueva ni ampliar requisitos sin autorización expresa (sección 5).
