@@ -72,7 +72,7 @@ describe('Rendimiento Android: lectura SQLite local', () => {
     if (account) await deleteTestAccount(account.idToken);
   });
 
-  it('registra tres relanzamientos con lista vacía y con 100 tareas', async function () {
+  it('registra tres relanzamientos con 100 tareas', async function () {
     this.timeout(1_200_000);
     assert.ok(account, 'No se preparó la cuenta del Auth Emulator.');
 
