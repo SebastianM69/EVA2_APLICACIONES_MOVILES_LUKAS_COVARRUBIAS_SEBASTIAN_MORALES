@@ -56,7 +56,7 @@ jobs:
           - api-level: 36
             avd-name: U3_API36_1_Pixel
             profile: pixel_7
-          - api-level: 37
+          - api-level: '37.0'
             avd-name: U3_API37_0_Tablet
             profile: pixel_tablet
     steps:
@@ -69,6 +69,21 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Install Android 37-compatible command-line tools
+        if: matrix.api-level == '37.0'
+        shell: bash
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          TOOLS="$SDK/cmdline-tools/latest"
+          yes | "$TOOLS/bin/sdkmanager" --install "cmdline-tools;latest" > /dev/null
+          NEW_TOOLS="$(find "$SDK/cmdline-tools" -mindepth 1 -maxdepth 1 -type d -name 'latest-*' -print | sort -V | tail -n 1)"
+          test -n "$NEW_TOOLS"
+          rm -rf "$TOOLS"
+          mv "$NEW_TOOLS" "$TOOLS"
+          VERSION="$("$TOOLS/bin/sdkmanager" --version | grep -Eo '^[0-9][0-9.]*' | head -n 1)"
+          test "$VERSION" = '22.0'
+          "$TOOLS/bin/avdmanager" list device > /dev/null
+          echo "Using Android SDK Command-line Tools $VERSION"
       - run: npm ci
       - run: npx expo install --check
       - name: Generate native Android project
@@ -81,11 +96,13 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
           api-level: ${{ matrix.api-level }}
+          system-image-api-level: ${{ matrix.api-level }}
           avd-name: ${{ matrix.avd-name }}
           profile: ${{ matrix.profile }}
           arch: x86_64
           target: google_apis
-          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot
           disable-animations: true
           script: |
             mkdir -p artifacts
@@ -139,11 +156,33 @@ jobs:
       - name: Build and install Release app without launching
         shell: bash
         run: |
+          mkdir -p artifacts
           WORKSPACE="$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)"
           SCHEME="$(basename "$WORKSPACE" .xcworkspace)"
           DERIVED_DATA="$RUNNER_TEMP/DerivedData"
+          BUILD_LOG="$RUNNER_TEMP/ios-xcodebuild.log"
           test -d "$WORKSPACE"
-          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.udid }}" -derivedDataPath "$DERIVED_DATA" CODE_SIGNING_ALLOWED=NO
+          set +e
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.udid }}" -derivedDataPath "$DERIVED_DATA" CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$BUILD_LOG"
+          BUILD_STATUS=${PIPESTATUS[0]}
+          set -e
+          if [ "$BUILD_STATUS" -ne 0 ]; then
+            {
+              echo '### xcodebuild failure'
+              echo 'Last 80 lines:'
+              echo '```text'
+              tail -n 80 "$BUILD_LOG"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            ERROR_DETAIL="$(grep -E 'error:|fatal error:' "$BUILD_LOG" | tail -n 1 | cut -c1-400 || true)"
+            ERROR_DETAIL="${ERROR_DETAIL//'%'/'%25'}"
+            ERROR_DETAIL="${ERROR_DETAIL//$'\r'/'%0D'}"
+            ERROR_DETAIL="${ERROR_DETAIL//$'\n'/'%0A'}"
+            ERROR_DETAIL="${ERROR_DETAIL//'::'/'%3A%3A'}"
+            if [ -z "$ERROR_DETAIL" ]; then ERROR_DETAIL="Exit code $BUILD_STATUS; inspect the step summary and ios-simulator-evidence artifact."; fi
+            echo "::error title=xcodebuild failed::$ERROR_DETAIL"
+            exit "$BUILD_STATUS"
+          fi
           APP_PATH="$(find "$DERIVED_DATA/Build/Products/Release-iphonesimulator" -maxdepth 1 -name '*.app' -print -quit)"
           test -d "$APP_PATH"
           xcrun simctl install "${{ steps.simulator.outputs.udid }}" "$APP_PATH"
@@ -157,6 +196,9 @@ jobs:
         if: always()
         run: |
           mkdir -p artifacts
+          if [ -f "$RUNNER_TEMP/ios-xcodebuild.log" ]; then
+            tail -n 1000 "$RUNNER_TEMP/ios-xcodebuild.log" > artifacts/ios-xcodebuild-tail.log
+          fi
           xcrun simctl spawn booted log show --last 10m --style compact > artifacts/ios-system.log || true
       - uses: actions/upload-artifact@v4
         if: always()
