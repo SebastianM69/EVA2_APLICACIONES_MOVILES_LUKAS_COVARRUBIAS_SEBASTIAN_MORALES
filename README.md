@@ -28,7 +28,7 @@ El objetivo de trabajo es evidenciar el descriptor **Sobresaliente (90–100 %) 
 
 | Indicador U3                                    | Máximo | Evidencia requerida                                                                                 | Estado al aprobar el plan |
 | ----------------------------------------------- | -----: | --------------------------------------------------------------------------------------------------- | ------------------------- |
-| Entornos complejos y varios sistemas            |     30 | AVD Android API 36 y 37, iOS Simulator CI, perfiles/permisos/red y logs                             | Pendiente de ejecución    |
+| Entornos complejos y varios sistemas            |     30 | AVD Android API 36.1 y 37.0, iOS Simulator CI, perfiles/permisos/red y logs                         | Pendiente de ejecución    |
 | Depuración de problemas complejos y rendimiento |     40 | Fallo reproducible, causa raíz, regresión, DevTools/Logcat y comparación de mediana para 100 tareas | Pendiente de ejecución    |
 | Automatización sofisticada y continua           |     30 | Jest, Firebase Emulator Rules, Appium Android/iOS, artefactos y workflow verde                      | Pendiente de ejecución    |
 
@@ -55,15 +55,15 @@ SQLite mantiene lectura y escritura offline. Una outbox reintenta cambios al rec
 - Sincronización local-first con outbox, snapshots, tombstones y última escritura aceptada por servidor.
 - JSONPlaceholder `GET /todos?_limit=10`; importación idempotente por origen e ID externo.
 - Fotos y GPS permanecen locales; no se usa Firebase Storage.
-- GitHub Actions ejecutará Android API 36/37 e iOS Simulator, más pruebas Appium y artefactos.
+- GitHub Actions ejecutará Android API 36.1/37.0 e iOS Simulator, más pruebas Appium y artefactos.
 
 La elección, necesidad, alternativa descartada, tradeoff, evidencia y fuente oficial de cada decisión están en [Decisiones de diseño U3 y justificación](#decisiones-de-diseño-u3-y-justificación).
 
 ## Resultado U3
 
-**Auth Emulator local:** verificación de correo, reset de clave y eliminación de cuenta sintética PASS. La validación Appium/CI completa sigue pendiente: el run `49066950868` terminó sin verde.
+**Auth Emulator local:** verificación de correo, reset de clave y eliminación de cuenta sintética PASS. La validación Appium/CI completa sigue pendiente: el run `49102024445` terminó sin verde.
 
-**Estado actual:** SQLCipher, clave en SecureStore, migración legacy, Firebase Auth/vínculo y sync local-first están implementados. Antes de importar: Jest 11 suites/41 pruebas PASS. Paso 6: pruebas focales 5 suites/27 PASS; `npm run typecheck`, ESLint focal y smoke GET JSONPlaceholder HTTP 200/10 tareas válidas PASS. Paso 8 local: `npm ci`, Jest `13` suites/`54` pruebas, typecheck, lint, `format:check`, Expo install-check y `expo prebuild --platform android` PASS; Rules Emulator `7/7`. Android prebuild terminó sin advertencias tras instalar `expo-system-ui` compatible con SDK58. CI run `49066950868`: quality PASS; API37 falló por comparación de versión; API36 agotó el boot timeout e iOS WDIO exitó 1. No hay suite móvil verde. El ajuste local usa `Pkg.Revision` desde `source.properties`; falta validarlo en CI. El Node local `24.19.0` no cumple el engine WDIO `24.22.1`. El build Release local no terminó y SQLCipher no se verificó en dispositivo: CMake/Codegen fallaron por rutas Windows/raíces distintas; no hay AVD ni dispositivo conectado. Firestore Rules Emulator local: 7/7 PASS. `npm run audit:security`: umbral alto PASS; quedan 48 vulnerabilidades moderadas en el árbol completo (20 en el árbol `--omit=dev`), sin altas/críticas. Auth Emulator helper smoke PASS; E2E móvil aún sin validar. Firestore productivo, sync real y CI verde siguen pendientes; sin configuración Firebase del propietario no se afirma sync real ni una nota.
+**Estado actual:** SQLCipher, clave en SecureStore, migración legacy, Firebase Auth/vínculo y sync local-first están implementados. Antes de importar: Jest 11 suites/41 pruebas PASS. Paso 6: pruebas focales 5 suites/27 PASS; `npm run typecheck`, ESLint focal y smoke GET JSONPlaceholder HTTP 200/10 tareas válidas PASS. Paso 8 local: `npm ci`, Jest `13` suites/`54` pruebas, typecheck, lint, `format:check`, Expo install-check y `expo prebuild --platform android` PASS; Rules Emulator `7/7`. Android prebuild terminó sin advertencias tras instalar `expo-system-ui` compatible con SDK58. CI run `49102024445`: quality PASS; API36 y API37.0 agotaron el boot timeout e iOS WDIO exitó 1. El setup de Command-line Tools >=22.0 pasó leyendo `Pkg.Revision`. La matriz local corrige API36 a 36.1, como requiere el plan; no está publicado ni validado aún. El Node local `24.19.0` no cumple el engine WDIO `24.22.1`. El build Release local no terminó y SQLCipher no se verificó en dispositivo: CMake/Codegen fallaron por rutas Windows/raíces distintas; no hay AVD ni dispositivo conectado. Firestore Rules Emulator local: 7/7 PASS. `npm run audit:security`: umbral alto PASS; quedan 48 vulnerabilidades moderadas en el árbol completo (20 en el árbol `--omit=dev`), sin altas/críticas. Auth Emulator helper smoke PASS; E2E móvil aún sin validar. Firestore productivo, sync real y CI verde siguen pendientes; sin configuración Firebase del propietario no se afirma sync real ni una nota.
 
 # Guía técnica completa
 
@@ -76,7 +76,7 @@ La ruta del repositorio local es una elección de instalación del equipo, no un
 ## 2. Prerrequisitos
 
 - Node.js `24.22.1` y npm 11. La versión `@wdio/* 10.2.0` exige Node `>=24.22.1 <25` o una alternativa de engine declarada por el paquete.
-- Java 21 y Android Studio con SDK, platform-tools, emuladores e imágenes API 36 y 37.
+- Java 21 y Android Studio con SDK, platform-tools, emuladores e imágenes API 36.1 y 37.0.
 - Xcode y iOS Simulator solo en macOS; Windows no ejecuta Xcode.
 - Firebase CLI, Appium 4.1.0 y dispositivos/emuladores configurados para E2E.
 - Expo SDK 58. En el preflight del 2026-12-12: Node `24.19.0`, npm `11.17.0`, Java `21.0.12.1`; `adb` no estaba en `PATH`. El SDK contiene imágenes API 36.1/37.0, pero no había AVD configurado ni dispositivo conectado. No hay prueba visual Android.
@@ -214,14 +214,14 @@ Appium service de WDIO inicia y termina el servidor. Android usa `10.0.2.2` para
 
 Para depurar: reproducir el caso con pasos y dispositivo/versiones registrados; correlacionar error UI con Logcat y React Native DevTools; guardar logs sin PII; aislar causa; añadir regresión; repetir en la matriz que falló. `test:performance:android` mide tres relanzamientos con 100 tareas y adjunta JSON/JUnit. No hay baseline previo comparable del código; el reporte no afirma mejora ni evalúa todavía una regresión >10%.
 
-AVD locales objetivo: `U3_API36_1_Pixel` y `U3_API37_0_Tablet`. El workflow usa Android API 36/37 e iOS Simulator en runner macOS. Estado de AVD/emulador local: no verificado en el preflight actual.
+AVD locales objetivo: `U3_API36_1_Pixel2` y `U3_API37_0_Pixel2`. El workflow usa Android API 36.1/37.0 e iOS Simulator en runner macOS. Estado de AVD/emulador local: no verificado en el preflight actual.
 
 ## 10. CI y publicación
 
 Workflow: `.github/workflows/u3-mobile-ci.yml`, triggers push/PR a `main` y `workflow_dispatch`. Jobs previstos:
 
 - `quality` en Ubuntu: `npm ci`, Expo install check, typecheck, lint, format, Jest y Rules Emulator.
-- Android API 36 y 37: build Release, Appium UiAutomator2 y artefactos.
+- Android API 36.1 y 37.0: build Release, Appium UiAutomator2 y artefactos.
 - iOS Simulator en `macos-latest`: build Release, Appium XCUITest y artefactos.
 
 La acción Android queda fijada al SHA `a421e43855164a8197daf9d8d40fe71c6996bb0d`. Solo se considera cierre cuando todos los jobs del último commit publicado en `origin/main` están verdes y los artefactos son descargables. Si `origin/main` diverge, publicar la rama `u3-evaluacion`; nunca merge/rebase/force sin la condición autorizada por el plan.
@@ -296,11 +296,11 @@ Cada decisión incluye elección, necesidad U3, alternativa, motivo, costo/riesg
 
 ### U3-D-09 — GitHub Actions Android/iOS y Appium
 
-- **Elección/necesidad:** probar API 36/37 e iOS Simulator con automatización continua, runners separados y artefactos.
+- **Elección/necesidad:** probar API 36.1/37.0 e iOS Simulator con automatización continua, runners separados y artefactos.
 - **Alternativa descartada:** verificación solo manual en Windows o una única versión Android.
 - **Motivo:** Windows local no ejecuta Xcode; runners macOS y Android emulado cubren plataformas solicitadas. Action Android fija por SHA.
 - **Costo/riesgo:** tiempo de build, servicios externos y mantenimiento de runners; iOS depende de la imagen macOS y del runtime disponible.
-- **Evidencia/fuente:** workflow `.github/workflows/u3-mobile-ci.yml` con cinco runs sin green. Run `49066950868`: quality PASS; API37 falla al leer versión, API36 boot timeout e iOS WDIO exit 1. El ajuste local lee `Pkg.Revision`; falta validar. Los logs de WDIO se expondrán en el resumen filtrados de códigos OOB; el run no tiene evidencia E2E aprobada. La API37 usa `api-level: 37.0` y Command-line Tools >=22.0, siguiendo [upstream #482](https://github.com/ReactiveCircus/android-emulator-runner/issues/482) y [sdkmanager](https://developer.android.com/tools/sdkmanager); su instalación necesita diagnóstico adicional. La acción Android sigue fijada por SHA. [GitHub-hosted runners](https://docs.github.com/actions/reference/runners/github-hosted-runners), [Appium UiAutomator2](https://appium.io/docs/en/latest/quickstart/uiauto2-driver/) y [WDIO Appium Service](https://webdriver.io/docs/appium-service/).
+- **Evidencia/fuente:** seis runs sin verde. Run `49102024445`: quality PASS, ambos emuladores Android fallaron boot e iOS WDIO exit 1. El step de Command-line Tools pasó al leer `Pkg.Revision`; Android API37.0 aún no completa boot. La matriz corrige API36 a 36.1 según el plan y aún necesita ejecución. Context7 no está conectado (`o2ctl mcp list`: sin servidores); se consultaron [upstream #482](https://github.com/ReactiveCircus/android-emulator-runner/issues/482) y [sdkmanager](https://developer.android.com/tools/sdkmanager). La acción Android sigue fijada por SHA. [GitHub-hosted runners](https://docs.github.com/actions/reference/runners/github-hosted-runners), [Appium UiAutomator2](https://appium.io/docs/en/latest/quickstart/uiauto2-driver/) y [WDIO Appium Service](https://webdriver.io/docs/appium-service/).
 
 ### U3-D-10 — Identificadores y permisos nativos estables
 

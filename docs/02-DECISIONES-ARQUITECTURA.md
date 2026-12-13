@@ -116,7 +116,7 @@ Las decisiones U3-D-01 a U3-D-11 fueron aprobadas en el plan U3 y se justifican 
 | U3-D-06 | SQLite local-first, outbox, `onSnapshot`, tombstones y última escritura aceptada por servidor; los conflictos no se fusionan. |
 | U3-D-07 | Importación manual JSONPlaceholder `GET /todos?_limit=10`, validada e idempotente por `source/external_id`.                   |
 | U3-D-08 | Firestore no recibe foto, URI, latitud ni longitud; esos datos permanecen locales.                                            |
-| U3-D-09 | GitHub Actions Android API 36/37 + iOS Simulator, Appium/WDIO y action Android fijada por SHA.                                |
+| U3-D-09 | GitHub Actions Android API 36.1/37.0 + iOS Simulator, Appium/WDIO y action Android fijada por SHA.                            |
 | U3-D-10 | IDs `com.sebastianm69.eva2todo`, permisos iOS explícitos y test IDs estables para automatización.                             |
 | U3-D-11 | Node 24.22.1, WebdriverIO 10.2.0, Appium 4.1.0, UiAutomator2 10.8.5, XCUITest 13.9.8 y action Android fijada.                 |
 

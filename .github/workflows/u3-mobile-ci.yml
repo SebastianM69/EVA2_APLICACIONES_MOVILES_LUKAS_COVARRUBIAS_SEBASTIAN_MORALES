@@ -53,8 +53,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - api-level: 36
-            avd-name: U3_API36_Pixel2
+          - api-level: '36.1'
+            avd-name: U3_API36_1_Pixel2
             profile: pixel_2
           - api-level: '37.0'
             avd-name: U3_API37_0_Pixel2
@@ -69,8 +69,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install Android 37-compatible command-line tools
-        if: matrix.api-level == '37.0'
+      - name: Install Android minor-API-compatible command-line tools
+        if: matrix.api-level == '36.1' || matrix.api-level == '37.0'
         shell: bash
         run: |
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
@@ -168,7 +168,7 @@ jobs:
               } >> "$GITHUB_STEP_SUMMARY"
               SANITIZED_LOG="$RUNNER_TEMP/android-wdio-sanitized.log"
               sed -E -e 's#To verify the email address .*#Auth Emulator verification link [REDACTED]#' -e 's#To reset the password for .*#Auth Emulator password reset link [REDACTED]#' -e 's#oobCode=[^&[:space:]]+#oobCode=[REDACTED]#g' -e 's#idToken=[^&[:space:]]+#idToken=[REDACTED]#g' -e 's#refreshToken=[^&[:space:]]+#refreshToken=[REDACTED]#g' -e 's#[[:alnum:]._%+-]+@example\.test#[TEST_EMAIL]#g' "$ANDROID_WDIO_LOG" > "$SANITIZED_LOG"
-              ERROR_DETAIL="$(grep -Ei 'Error:|failed|failure|timeout|assertion|NoSuch|not found|Unable' "$SANITIZED_LOG" | tail -n 1 | cut -c1-400 || true)"
+              ERROR_DETAIL="$(grep -Ei 'Error:|failed|failure|timeout|assertion|NoSuch|not found|Unable' "$SANITIZED_LOG" | tail -n 5 | paste -sd ' | ' - | cut -c1-700 || true)"
               ERROR_DETAIL="${ERROR_DETAIL//'%'/'%25'}"
               ERROR_DETAIL="${ERROR_DETAIL//$'\r'/'%0D'}"
               ERROR_DETAIL="${ERROR_DETAIL//$'\n'/'%0A'}"
@@ -177,7 +177,7 @@ jobs:
               echo "::error title=WDIO Android failed::$ERROR_DETAIL"
               exit "$TEST_STATUS"
             fi
-            if [ "${{ matrix.api-level }}" = "36" ]; then
+            if [ "${{ matrix.api-level }}" = "36.1" ]; then
               ANDROID_PERF_LOG="$RUNNER_TEMP/android-performance.log"
               set +e
               npm run test:performance:android 2>&1 | tee "$ANDROID_PERF_LOG"
@@ -203,15 +203,6 @@ jobs:
           DEVICES="$(adb devices -l 2>&1 || true)"
           BOOT_COMPLETED="$(timeout 10s adb shell getprop sys.boot_completed 2>&1 || true)"
           SURFACEFLINGER="$(timeout 10s adb shell pidof surfaceflinger 2>&1 || true)"
-          {
-            echo '### Android emulator boot diagnostic'
-            echo "Devices: $DEVICES"
-            echo "sys.boot_completed: $BOOT_COMPLETED"
-            echo "surfaceflinger PID: $SURFACEFLINGER"
-          } >> "$GITHUB_STEP_SUMMARY"
-          if [ "$BOOT_COMPLETED" != '1' ] || [ -z "$SURFACEFLINGER" ]; then
-            echo '::error title=Android emulator boot diagnostic::Emulator is not ready; inspect the step summary and artifact.'
-          fi
           if [ -f "$RUNNER_TEMP/android-sdkmanager.log" ]; then
             tail -n 1000 "$RUNNER_TEMP/android-sdkmanager.log" > artifacts/android-sdkmanager-tail.log
           fi
@@ -222,6 +213,22 @@ jobs:
             tail -n 1000 "$RUNNER_TEMP/android-performance.log" > artifacts/android-performance-tail.log
           fi
           timeout 30s adb logcat -d -v threadtime > artifacts/android-logcat.txt 2>&1 || true
+          CRASH_SIGNATURE="$(grep -E 'hasReadColorBufferDma|mapper\.ranchu|RegionSampling|SIGABRT' artifacts/android-logcat.txt | tail -n 5 | tr '\r\n' ' ' | cut -c1-300 || true)"
+          {
+            echo '### Android emulator boot diagnostic'
+            echo "Devices: $DEVICES"
+            echo "sys.boot_completed: $BOOT_COMPLETED"
+            echo "surfaceflinger PID: $SURFACEFLINGER"
+            echo "Graphics crash signature: ${CRASH_SIGNATURE:-none}"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$BOOT_COMPLETED" != '1' ] || [ -z "$SURFACEFLINGER" ] || [ -n "$CRASH_SIGNATURE" ]; then
+            BOOT_DETAIL="$(printf '%s' "$BOOT_COMPLETED" | tr -cd '[:alnum:] ._:/=-' | cut -c1-120)"
+            SURFACEFLINGER_DETAIL="$(printf '%s' "$SURFACEFLINGER" | tr -cd '[:alnum:] ._:/=-' | cut -c1-120)"
+            CRASH_DETAIL="$(printf '%s' "$CRASH_SIGNATURE" | tr -cd '[:alnum:] ._:/=-' | cut -c1-160)"
+            DETAIL="API=${{ matrix.api-level }}; boot=${BOOT_DETAIL:-missing}; surfaceflinger=${SURFACEFLINGER_DETAIL:-missing}; graphics=${CRASH_DETAIL:-none}"
+            DETAIL="${DETAIL//'::'/'%3A%3A'}"
+            echo "::error title=Android emulator boot diagnostic::$DETAIL"
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -315,7 +322,7 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
             SANITIZED_LOG="$RUNNER_TEMP/ios-wdio-sanitized.log"
             sed -E -e 's#To verify the email address .*#Auth Emulator verification link [REDACTED]#' -e 's#To reset the password for .*#Auth Emulator password reset link [REDACTED]#' -e 's#oobCode=[^&[:space:]]+#oobCode=[REDACTED]#g' -e 's#idToken=[^&[:space:]]+#idToken=[REDACTED]#g' -e 's#refreshToken=[^&[:space:]]+#refreshToken=[REDACTED]#g' -e 's#[[:alnum:]._%+-]+@example\.test#[TEST_EMAIL]#g' "$IOS_WDIO_LOG" > "$SANITIZED_LOG"
-            ERROR_DETAIL="$(grep -Ei 'Error:|failed|failure|timeout|assertion|NoSuch|not found|Unable' "$SANITIZED_LOG" | tail -n 1 | cut -c1-400 || true)"
+            ERROR_DETAIL="$(grep -Ei 'Error:|failed|failure|timeout|assertion|NoSuch|not found|Unable' "$SANITIZED_LOG" | tail -n 5 | paste -sd ' | ' - | cut -c1-700 || true)"
             ERROR_DETAIL="${ERROR_DETAIL//'%'/'%25'}"
             ERROR_DETAIL="${ERROR_DETAIL//$'\r'/'%0D'}"
             ERROR_DETAIL="${ERROR_DETAIL//$'\n'/'%0A'}"

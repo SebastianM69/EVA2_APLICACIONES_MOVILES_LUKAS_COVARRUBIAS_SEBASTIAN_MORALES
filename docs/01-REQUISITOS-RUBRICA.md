@@ -83,13 +83,13 @@ Puntajes leídos de `Rúbrica_U2.pdf` (niveles Bajo / Medio / Alto / Sobresalien
 
 | Indicador                             |  Máximo | Descriptor sobresaliente y evidencia requerida                                                            |
 | ------------------------------------- | ------: | --------------------------------------------------------------------------------------------------------- |
-| Entornos complejos y varios sistemas  |      30 | Dos AVD Android API 36/37 e iOS Simulator CI, perfiles/permisos/red y evidencias reproducibles.           |
+| Entornos complejos y varios sistemas  |      30 | Dos AVD Android API 36.1/37.0 e iOS Simulator CI, perfiles/permisos/red y evidencias reproducibles.       |
 | Depuración experta y rendimiento      |      40 | Reproducir fallo complejo, demostrar causa raíz, corregir con regresión y comparar mediana de 100 tareas. |
 | Automatización sofisticada y continua |      30 | Jest, Firebase Rules Emulator, Appium Android/iOS, informes, logs/capturas y workflow verde.              |
 | **Total objetivo**                    | **100** | Meta de trabajo; nota final no garantizada.                                                               |
 
 ### 7.2. Alcance U3 autorizado
 
-Firebase Authentication email/password y Cloud Firestore; SQLCipher local; vínculo reautenticado de perfiles legacy; SQLite local-first con outbox/snapshots/tombstones; importación manual e idempotente desde JSONPlaceholder; fotos/GPS solo locales; reglas por UID y correo verificado; CI Android API 36/37 e iOS Simulator; Appium y evidencia de depuración/performance. React Native + Expo se conserva; el usuario reemplaza el `.rar` del enunciado por el repositorio GitHub.
+Firebase Authentication email/password y Cloud Firestore; SQLCipher local; vínculo reautenticado de perfiles legacy; SQLite local-first con outbox/snapshots/tombstones; importación manual e idempotente desde JSONPlaceholder; fotos/GPS solo locales; reglas por UID y correo verificado; CI Android API 36.1/37.0 e iOS Simulator; Appium y evidencia de depuración/performance. React Native + Expo se conserva; el usuario reemplaza el `.rar` del enunciado por el repositorio GitHub.
 
 La selección de tecnologías, alternativas, tradeoffs, pruebas y fuentes oficiales está detallada en `README.md`, sección `Decisiones de diseño U3 y justificación`, y en `docs/02`.
