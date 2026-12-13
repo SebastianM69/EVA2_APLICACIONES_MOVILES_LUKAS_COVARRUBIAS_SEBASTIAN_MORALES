@@ -54,11 +54,11 @@ jobs:
       matrix:
         include:
           - api-level: 36
-            avd-name: U3_API36_1_Pixel
-            profile: pixel_7
+            avd-name: U3_API36_Pixel2
+            profile: pixel_2
           - api-level: '37.0'
-            avd-name: U3_API37_0_Tablet
-            profile: pixel_tablet
+            avd-name: U3_API37_0_Pixel2
+            profile: pixel_2
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -75,13 +75,35 @@ jobs:
         run: |
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           TOOLS="$SDK/cmdline-tools/latest"
-          yes | "$TOOLS/bin/sdkmanager" --install "cmdline-tools;latest" > /dev/null
+          TOOLS_LOG="$RUNNER_TEMP/android-sdkmanager.log"
+          set +o pipefail
+          if yes | "$TOOLS/bin/sdkmanager" --install "cmdline-tools;latest" > "$TOOLS_LOG" 2>&1; then
+            :
+          else
+            STATUS=$?
+            set -o pipefail
+            {
+              echo '### Android SDK Command-line Tools install failed'
+              echo '```text'
+              tail -n 80 "$TOOLS_LOG"
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error title=Android SDK tools install failed::sdkmanager exited with code $STATUS; see step summary."
+            exit "$STATUS"
+          fi
+          set -o pipefail
           NEW_TOOLS="$(find "$SDK/cmdline-tools" -mindepth 1 -maxdepth 1 -type d -name 'latest-*' -print | sort -V | tail -n 1)"
-          test -n "$NEW_TOOLS"
+          if [ -z "$NEW_TOOLS" ]; then
+            echo 'sdkmanager did not create an updated cmdline-tools/latest-* directory.' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
           rm -rf "$TOOLS"
           mv "$NEW_TOOLS" "$TOOLS"
           VERSION="$("$TOOLS/bin/sdkmanager" --version | grep -Eo '^[0-9][0-9.]*' | head -n 1)"
-          test "$VERSION" = '22.0'
+          if [ "$VERSION" != '22.0' ]; then
+            echo "Expected Command-line Tools 22.0; found ${VERSION:-unknown}." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
           "$TOOLS/bin/avdmanager" list device > /dev/null
           echo "Using Android SDK Command-line Tools $VERSION"
       - run: npm ci
@@ -99,6 +121,8 @@ jobs:
           system-image-api-level: ${{ matrix.api-level }}
           avd-name: ${{ matrix.avd-name }}
           profile: ${{ matrix.profile }}
+          ram-size: 2048M
+          heap-size: 512M
           arch: x86_64
           target: google_apis
           emulator-boot-timeout: 900
@@ -108,12 +132,55 @@ jobs:
             mkdir -p artifacts
             adb emu geo fix -70.66 -33.45
             adb install android/app/build/outputs/apk/release/app-release.apk
-            npm run test:e2e:android
-            if [ "${{ matrix.api-level }}" = "36" ]; then npm run test:performance:android; fi
+            ANDROID_WDIO_LOG="$RUNNER_TEMP/android-wdio.log"
+            set +e
+            npm run test:e2e:android 2>&1 | tee "$ANDROID_WDIO_LOG"
+            TEST_STATUS=${PIPESTATUS[0]}
+            set -e
+            if [ "$TEST_STATUS" -ne 0 ]; then
+              {
+                echo '### WDIO Android failure'
+                echo 'Last 80 lines (Auth Emulator codes redacted):'
+                echo '```text'
+                sed -E -e 's#To verify the email address .*#Auth Emulator verification link [REDACTED]#' -e 's#To reset the password for .*#Auth Emulator password reset link [REDACTED]#' -e 's#oobCode=[^&[:space:]]+#oobCode=[REDACTED]#g' "$ANDROID_WDIO_LOG" | tail -n 80
+                echo '```'
+              } >> "$GITHUB_STEP_SUMMARY"
+              echo "::error title=WDIO Android failed::Exit code $TEST_STATUS; inspect the step summary."
+              exit "$TEST_STATUS"
+            fi
+            if [ "${{ matrix.api-level }}" = "36" ]; then
+              ANDROID_PERF_LOG="$RUNNER_TEMP/android-performance.log"
+              set +e
+              npm run test:performance:android 2>&1 | tee "$ANDROID_PERF_LOG"
+              TEST_STATUS=${PIPESTATUS[0]}
+              set -e
+              if [ "$TEST_STATUS" -ne 0 ]; then
+                {
+                  echo '### Android performance test failure'
+                  echo 'Last 80 lines:'
+                  echo '```text'
+                  tail -n 80 "$ANDROID_PERF_LOG"
+                  echo '```'
+                } >> "$GITHUB_STEP_SUMMARY"
+                echo "::error title=Android performance test failed::Exit code $TEST_STATUS; inspect the step summary."
+                exit "$TEST_STATUS"
+              fi
+            fi
       - name: Capture Android diagnostics
         if: always()
         run: |
           mkdir -p artifacts
+          adb devices -l > artifacts/adb-devices.txt 2>&1 || true
+          timeout 10s adb shell getprop sys.boot_completed > artifacts/android-boot-completed.txt 2>&1 || true
+          if [ -f "$RUNNER_TEMP/android-sdkmanager.log" ]; then
+            tail -n 1000 "$RUNNER_TEMP/android-sdkmanager.log" > artifacts/android-sdkmanager-tail.log
+          fi
+          if [ -f "$RUNNER_TEMP/android-wdio.log" ]; then
+            sed -E -e 's#To verify the email address .*#Auth Emulator verification link [REDACTED]#' -e 's#To reset the password for .*#Auth Emulator password reset link [REDACTED]#' -e 's#oobCode=[^&[:space:]]+#oobCode=[REDACTED]#g' "$RUNNER_TEMP/android-wdio.log" | tail -n 1000 > artifacts/android-wdio-tail.log
+          fi
+          if [ -f "$RUNNER_TEMP/android-performance.log" ]; then
+            tail -n 1000 "$RUNNER_TEMP/android-performance.log" > artifacts/android-performance-tail.log
+          fi
           timeout 30s adb logcat -d -v threadtime > artifacts/android-logcat.txt 2>&1 || true
       - uses: actions/upload-artifact@v4
         if: always()
@@ -191,13 +258,33 @@ jobs:
       - name: Run WDIO against local emulators
         env:
           IOS_SIMULATOR_UDID: ${{ steps.simulator.outputs.udid }}
-        run: npm run test:e2e:ios
+        shell: bash
+        run: |
+          IOS_WDIO_LOG="$RUNNER_TEMP/ios-wdio.log"
+          set +e
+          npm run test:e2e:ios 2>&1 | tee "$IOS_WDIO_LOG"
+          TEST_STATUS=${PIPESTATUS[0]}
+          set -e
+          if [ "$TEST_STATUS" -ne 0 ]; then
+            {
+              echo '### WDIO iOS failure'
+              echo 'Last 80 lines (Auth Emulator codes redacted):'
+              echo '```text'
+              sed -E -e 's#To verify the email address .*#Auth Emulator verification link [REDACTED]#' -e 's#To reset the password for .*#Auth Emulator password reset link [REDACTED]#' -e 's#oobCode=[^&[:space:]]+#oobCode=[REDACTED]#g' "$IOS_WDIO_LOG" | tail -n 80
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error title=WDIO iOS failed::Exit code $TEST_STATUS; inspect the step summary."
+            exit "$TEST_STATUS"
+          fi
       - name: Capture iOS diagnostics
         if: always()
         run: |
           mkdir -p artifacts
           if [ -f "$RUNNER_TEMP/ios-xcodebuild.log" ]; then
             tail -n 1000 "$RUNNER_TEMP/ios-xcodebuild.log" > artifacts/ios-xcodebuild-tail.log
+          fi
+          if [ -f "$RUNNER_TEMP/ios-wdio.log" ]; then
+            sed -E -e 's#To verify the email address .*#Auth Emulator verification link [REDACTED]#' -e 's#To reset the password for .*#Auth Emulator password reset link [REDACTED]#' -e 's#oobCode=[^&[:space:]]+#oobCode=[REDACTED]#g' "$RUNNER_TEMP/ios-wdio.log" | tail -n 1000 > artifacts/ios-wdio-tail.log
           fi
           xcrun simctl spawn booted log show --last 10m --style compact > artifacts/ios-system.log || true
       - uses: actions/upload-artifact@v4
