@@ -15,7 +15,7 @@ import { useAuth } from '@/features/auth/auth-context';
 import { colors, spacing } from '@/theme/tokens';
 
 export default function RegisterScreen() {
-  const { registrar } = useAuth();
+  const { error: errorAuth, registrar } = useAuth();
   const [nombre, setNombre] = useState('');
   const [correo, setCorreo] = useState('');
   const [clave, setClave] = useState('');
@@ -37,6 +37,7 @@ export default function RegisterScreen() {
         <View style={styles.form}>
           <TextInput
             accessibilityLabel="Nombre"
+            testID="auth-register-name"
             style={styles.input}
             value={nombre}
             onChangeText={setNombre}
@@ -45,6 +46,7 @@ export default function RegisterScreen() {
           />
           <TextInput
             accessibilityLabel="Correo"
+            testID="auth-register-email"
             style={styles.input}
             value={correo}
             onChangeText={setCorreo}
@@ -56,6 +58,7 @@ export default function RegisterScreen() {
           />
           <TextInput
             accessibilityLabel="Clave"
+            testID="auth-register-password"
             style={styles.input}
             value={clave}
             onChangeText={setClave}
@@ -63,14 +66,19 @@ export default function RegisterScreen() {
             placeholderTextColor={colors.textSecondary}
             secureTextEntry
           />
-          {error ? (
+          {(error ?? errorAuth) ? (
             <Text accessibilityRole="alert" style={styles.error}>
-              {error}
+              {error ?? errorAuth}
             </Text>
           ) : null}
-          <ActionButton label="Crear cuenta" onPress={handleSubmit} />
+          <ActionButton
+            label="Crear cuenta"
+            testID="auth-register-submit"
+            onPress={handleSubmit}
+          />
           <ActionButton
             label="Ya tengo cuenta"
+            testID="auth-register-login"
             variant="secondary"
             onPress={() => router.replace('/login')}
           />

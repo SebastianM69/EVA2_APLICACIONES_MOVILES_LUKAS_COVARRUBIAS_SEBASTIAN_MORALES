@@ -49,17 +49,19 @@ export function CameraCapture({
           <CameraView ref={camaraRef} style={styles.camara} facing="back" />
         ) : (
           <View style={styles.sinPermiso}>
-            <Text style={styles.texto}>
+            <Text testID="task-camera-permission-denied" style={styles.texto}>
               Sin permiso de cámara. Puedes guardar la tarea sin foto.
             </Text>
             {permiso?.canAskAgain === false ? (
               <ActionButton
                 label="Abrir ajustes"
+                testID="task-camera-settings"
                 onPress={() => void Linking.openSettings()}
               />
             ) : (
               <ActionButton
                 label="Permitir cámara"
+                testID="task-camera-grant"
                 onPress={() => void pedirPermiso()}
               />
             )}
@@ -72,11 +74,13 @@ export function CameraCapture({
           {concedido ? (
             <ActionButton
               label="Tomar foto"
+              testID="task-camera-capture"
               onPress={() => void handleCapture()}
             />
           ) : null}
           <ActionButton
             label="Cancelar"
+            testID="task-camera-cancel"
             variant="secondary"
             onPress={onClose}
           />

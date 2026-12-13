@@ -41,7 +41,13 @@ export function TaskCard({
           <Text style={styles.status}>
             {task.completed ? 'Completada' : 'Pendiente'}
           </Text>
-          <Text style={styles.ubicacion}>{textoUbicacion(task)}</Text>
+          <Text
+            testID="task-location-status"
+            accessibilityLabel={`Ubicación de ${task.title}: ${textoUbicacion(task)}`}
+            style={styles.ubicacion}
+          >
+            {textoUbicacion(task)}
+          </Text>
         </View>
       </View>
 

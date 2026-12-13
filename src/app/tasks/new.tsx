@@ -74,6 +74,7 @@ export default function NewTaskScreen() {
       ) : null}
       <ActionButton
         label={fotoUri ? 'Reemplazar foto' : 'Tomar foto'}
+        testID="task-camera"
         variant="secondary"
         onPress={() => setCamaraAbierta(true)}
       />
@@ -92,6 +93,7 @@ export default function NewTaskScreen() {
     <TaskForm
       heading="Nueva tarea"
       submitLabel="Guardar tarea"
+      submitTestID="task-create-submit"
       adjuntos={adjuntos}
       onSave={handleSave}
       onCancel={volverAListaTareas}

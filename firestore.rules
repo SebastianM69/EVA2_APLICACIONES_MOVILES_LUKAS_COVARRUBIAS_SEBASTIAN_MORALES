@@ -1,0 +1,61 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function usuarioVerificado(uid) {
+      return request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.email_verified == true;
+    }
+
+    function identidadExternaValida(data) {
+      return (data.source == null && data.externalId == null)
+        || (data.source is string
+          && data.source.size() > 0
+          && data.source.size() <= 32
+          && data.externalId is string
+          && data.externalId.size() > 0
+          && data.externalId.size() <= 128);
+    }
+
+    function tareaValida(uid, taskId) {
+      let data = request.resource.data;
+      return data.keys().hasAll([
+          'ownerUid', 'syncId', 'title', 'description', 'completed',
+          'source', 'externalId', 'createdAt', 'updatedAt', 'deletedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid', 'syncId', 'title', 'description', 'completed',
+          'source', 'externalId', 'createdAt', 'updatedAt', 'deletedAt'
+        ])
+        && data.ownerUid == uid
+        && data.syncId is string
+        && data.syncId == taskId
+        && data.syncId.matches('^[0-9a-f]{32}$')
+        && data.title is string
+        && data.title.size() > 0
+        && data.title.size() <= 100
+        && data.description is string
+        && data.description.size() <= 500
+        && data.completed is bool
+        && identidadExternaValida(data)
+        && data.createdAt is timestamp
+        && data.updatedAt == request.time
+        && (data.deletedAt == null
+          || (data.deletedAt is timestamp && data.deletedAt == request.time));
+    }
+
+    match /users/{uid}/tasks/{taskId} {
+      allow get, list: if usuarioVerificado(uid);
+      allow create: if usuarioVerificado(uid) && tareaValida(uid, taskId);
+      allow update: if usuarioVerificado(uid)
+        && tareaValida(uid, taskId)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.source == resource.data.source
+        && request.resource.data.externalId == resource.data.externalId
+        && (resource.data.deletedAt == null
+          || request.resource.data.deletedAt is timestamp);
+      allow delete: if false;
+    }
+  }
+}

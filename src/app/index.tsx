@@ -20,10 +20,36 @@ const FILTROS: { valor: FiltroTareas; etiqueta: string }[] = [
 ];
 
 export default function TasksScreen() {
-  const { usuario, cerrarSesion } = useAuth();
-  const { tareas, cambiarCompletada, eliminar } = useTasks();
+  const {
+    usuario,
+    status,
+    cerrarSesion,
+    reenviarVerificacion,
+    verificarCorreo,
+  } = useAuth();
+  const {
+    tareas,
+    cambiarCompletada,
+    eliminar,
+    sincronizar,
+    syncStatus,
+    syncError,
+    importStatus,
+    importCount,
+    importError,
+    importarTareas,
+  } = useTasks();
   const [filtro, setFiltro] = useState<FiltroTareas>('todas');
   const visibles = filtrarTareas(tareas, filtro);
+  const mensajeSync =
+    syncError ??
+    {
+      idle: 'Sin cambios pendientes',
+      pending: 'Cambios pendientes de sincronización',
+      syncing: 'Sincronizando…',
+      synced: 'Sincronizado',
+      error: 'Error de sincronización',
+    }[syncStatus];
 
   const confirmarEliminacion = (tarea: Task) => {
     Alert.alert(
@@ -40,6 +66,29 @@ export default function TasksScreen() {
     );
   };
 
+  const reenviarCorreo = async () => {
+    try {
+      await reenviarVerificacion();
+      Alert.alert('Verificación', 'Se envió un nuevo correo de verificación.');
+    } catch {
+      Alert.alert(
+        'Verificación',
+        'No se pudo reenviar el correo. Intenta nuevamente.',
+      );
+    }
+  };
+
+  const revisarCorreo = async () => {
+    try {
+      await verificarCorreo();
+    } catch {
+      Alert.alert(
+        'Verificación',
+        'No se pudo comprobar el correo. Intenta nuevamente.',
+      );
+    }
+  };
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
@@ -48,6 +97,73 @@ export default function TasksScreen() {
           Sesión iniciada como {usuario?.nombre ?? ''}.
         </Text>
       </View>
+
+      {status === 'authenticated' && usuario && !usuario.emailVerified ? (
+        <View style={styles.verificationNotice}>
+          <Text style={styles.verificationText}>
+            Verifica tu correo para sincronizar. Tus tareas locales siguen
+            disponibles.
+          </Text>
+          <ActionButton
+            label="Reenviar verificación"
+            testID="auth-resend-verification"
+            onPress={() => void reenviarCorreo()}
+          />
+          <ActionButton
+            label="Ya verifiqué"
+            testID="auth-verify-email"
+            variant="secondary"
+            onPress={() => void revisarCorreo()}
+          />
+        </View>
+      ) : null}
+
+      <View style={styles.importNotice}>
+        <ActionButton
+          label={importStatus === 'loading' ? 'Importando…' : 'Importar tareas'}
+          testID="task-import"
+          disabled={importStatus === 'loading'}
+          onPress={() => void importarTareas()}
+        />
+        {importStatus === 'success' ? (
+          <Text
+            accessibilityRole="status"
+            testID="task-import-status"
+            style={styles.importText}
+          >
+            {importCount === 0
+              ? 'No hay tareas nuevas para importar.'
+              : `Se importaron ${importCount} tareas.`}
+          </Text>
+        ) : null}
+        {importError ? (
+          <Text
+            accessibilityRole="alert"
+            testID="task-import-error"
+            style={styles.importError}
+          >
+            {importError}
+          </Text>
+        ) : null}
+      </View>
+
+      {status === 'authenticated' && usuario?.emailVerified ? (
+        <View style={styles.syncNotice}>
+          <Text
+            accessibilityRole="status"
+            testID="sync-status"
+            style={styles.syncText}
+          >
+            {mensajeSync}
+          </Text>
+          <ActionButton
+            label="Sincronizar ahora"
+            testID="sync-now"
+            variant="secondary"
+            onPress={() => void sincronizar()}
+          />
+        </View>
+      ) : null}
 
       <View style={styles.filters}>
         {FILTROS.map(({ valor, etiqueta }) => (
@@ -98,10 +214,12 @@ export default function TasksScreen() {
 
       <ActionButton
         label="Nueva tarea"
+        testID="task-create"
         onPress={() => router.push('/tasks/new')}
       />
       <ActionButton
         label="Cerrar sesión"
+        testID="auth-logout"
         variant="secondary"
         onPress={cerrarSesion}
       />
@@ -128,6 +246,34 @@ const styles = StyleSheet.create({
   subtitle: {
     color: colors.textSecondary,
     fontSize: 16,
+  },
+  verificationNotice: {
+    gap: spacing.two,
+    padding: spacing.three,
+    borderRadius: spacing.two,
+    backgroundColor: colors.surface,
+  },
+  verificationText: {
+    color: colors.textPrimary,
+    fontSize: 14,
+  },
+  importNotice: {
+    gap: spacing.two,
+  },
+  importText: {
+    color: colors.textSecondary,
+    fontSize: 14,
+  },
+  importError: {
+    color: colors.danger,
+    fontSize: 14,
+  },
+  syncNotice: {
+    gap: spacing.two,
+  },
+  syncText: {
+    color: colors.textSecondary,
+    fontSize: 14,
   },
   filters: {
     flexDirection: 'row',

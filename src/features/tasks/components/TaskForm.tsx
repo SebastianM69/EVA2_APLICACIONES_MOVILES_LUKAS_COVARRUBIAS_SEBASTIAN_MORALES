@@ -29,6 +29,7 @@ import {
 type TaskFormProps = {
   heading: string;
   submitLabel: string;
+  submitTestID?: string;
   initialValues?: TaskInput;
   onSave: (input: TaskInput) => Promise<boolean>;
   onCancel: () => void;
@@ -38,6 +39,7 @@ type TaskFormProps = {
 export function TaskForm({
   heading,
   submitLabel,
+  submitTestID,
   initialValues,
   onSave,
   onCancel,
@@ -185,7 +187,11 @@ export function TaskForm({
           {adjuntos}
 
           <View style={styles.actions}>
-            <ActionButton label={submitLabel} onPress={handleSave} />
+            <ActionButton
+              label={submitLabel}
+              testID={submitTestID}
+              onPress={handleSave}
+            />
             <ActionButton
               label="Cancelar"
               variant="secondary"

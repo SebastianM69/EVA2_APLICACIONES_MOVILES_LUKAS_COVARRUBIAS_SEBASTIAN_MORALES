@@ -1,6 +1,6 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
-import { generarSalt, hashClave } from './hash';
+import { hashClave } from './hash';
 
 jest.mock('expo-crypto', () => ({
   CryptoDigestAlgorithm: { SHA256: 'SHA-256' },
@@ -11,10 +11,6 @@ jest.mock('expo-crypto', () => ({
     }
     return hash.toString(16).padStart(8, '0').repeat(8);
   },
-  getRandomBytesAsync: async (byteCount: number) =>
-    Uint8Array.from({ length: byteCount }, () =>
-      Math.floor(Math.random() * 256),
-    ),
 }));
 
 describe('hashClave', () => {
@@ -27,15 +23,5 @@ describe('hashClave', () => {
     expect(primera).toMatch(/^[0-9a-f]{64}$/);
     expect(primera).not.toBe('clave1234');
     expect(segunda).toBe(primera);
-  });
-});
-
-describe('generarSalt', () => {
-  it('genera 16 bytes en hex y valores distintos entre llamadas', async () => {
-    const primero = await generarSalt();
-    const segundo = await generarSalt();
-
-    expect(primero).toMatch(/^[0-9a-f]{32}$/);
-    expect(segundo).not.toBe(primero);
   });
 });

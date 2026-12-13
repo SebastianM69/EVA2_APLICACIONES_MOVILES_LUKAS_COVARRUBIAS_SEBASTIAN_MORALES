@@ -57,6 +57,7 @@ export default function EditTaskScreen() {
     <TaskForm
       heading="Editar tarea"
       submitLabel="Guardar cambios"
+      submitTestID="task-edit-submit"
       initialValues={{ title: tarea.title, description: tarea.description }}
       adjuntos={adjuntos}
       onSave={handleSave}

@@ -1142,3 +1142,119 @@ Autorización expresa del usuario para iniciar la etapa de implementación.
 - **Riesgos:** build nativo Android no ejecutado; CP-MOV-06 conserva la limitación aceptada de Expo Go/Metro. G1 queda parcial porque no se repitió `npm ci` tras los últimos cambios; G4 queda parcial por la decisión vigente de no entregar Word/PDF.
 - **Siguiente acción:** revisión final de los documentos; decidir si se reabre G4 o se autoriza otra funcionalidad.
 - **Autorización necesaria:** cualquier nueva etapa funcional y todo `push` requieren autorización expresa.
+
+## CHK-051 — Aprobación y preflight de la etapa U3
+
+- **Fecha:** 2026-12-12.
+- **Agente:** OMP.
+- **Objetivo:** conservar y publicar CHK-050, fijar el repositorio de trabajo U3 y comenzar el plan aprobado.
+- **Estado:** `EN DESARROLLO`; baseline publicado. Documentación U3 en curso; no se modificó código funcional.
+- **Alcance/autorización:** usuario aprobó el plan completo U3 y señaló la carpeta destino; se ejecutará en este clon, sin cambiar el remoto GitHub indicado por el plan.
+- **Repositorio:** raíz `.`; rama `main`; commit base `4f82bf7364077c792ef4ebbd7a1427aa11c71dc7`; árbol limpio al clonar; `origin/main` coincidía. La ubicación local no se registra en archivos versionados.
+- **Publicación baseline:** commit `4f82bf7` (`docs: publica estado U2 y CHK-050`) contiene solo `AGENTS.md`, `README.md` y `docs/01`–`docs/04`; `git push origin main` terminó `main -> main` sin rechazo.
+- **Herramientas observadas:** lectura/escritura, Git y terminal `DISPONIBLE`; Context7 MCP `NO DISPONIBLE` (`o2ctl mcp list`: sin servidores); documentación oficial web `DISPONIBLE`.
+- **Entorno observado:** Windows 10.0.26300; Node `v24.19.0`; npm `11.17.0`; Java `21.0.12.1`; Expo SDK `~58.0.26` en manifest; `adb` no encontrado en `PATH`; dispositivo/AVD y captura visual `NO VERIFICADO` en este preflight.
+- **Fuentes consultadas:** Expo SQLite SDK 58 (SQLCipher plugin), SecureStore, Crypto y builds locales; Firebase Auth API/Rules/Rules Emulator; Appium/WDIO; GitHub runners; metadata npm para engines y peerDependencies. Context7 no consultado.
+- **Archivos en esta etapa:** README y documentación U3 en desarrollo; código U2 sin cambios funcionales.
+- **Verificaciones:** `npx --yes prettier@3.9.10 --check package.json README.md AGENTS.md docs`: PASS; validador Node de 6 Markdown: 0 enlaces locales rotos, 0 rutas absolutas y decisiones U3-D-01 a U3-D-11 presentes; parseo de `package.json`: PASS. La comprobación global Prettier con `src` y configuración falla en 38 archivos preexistentes (32 bajo `src/`, `app.json`, `tsconfig.json`, `eslint.config.js`, `.prettierrc.json`); no se reformatearon durante la etapa documental.
+- **Pruebas funcionales:** no ejecutadas; etapa documental previa a programación.
+- **Riesgos:** Node local `24.19.0` no satisface el engine WDIO `10.2.0` (`>=24.22.1 <25`); `adb` no está en PATH; no hay prueba iOS local en Windows. La comprobación de formato global parte fallida según el comando anterior.
+- **Siguiente acción:** cerrar la etapa documental con formato/enlaces validados; luego iniciar SQLCipher y documentar/fijar el formato global según los gates U3 antes de la CI final.
+- **Autorización:** el plan aprobado autoriza cambios funcionales, commits y publicación final tras los gates; no autoriza `--force` ni reescritura de historial.
+
+## CHK-052 — Implementación SQLCipher y bloqueo de build Android local
+
+- **Fecha:** 2026-12-12.
+- **Agente:** OMP.
+- **Objetivo:** habilitar base SQLCipher, preservar y migrar la base U2 sin pérdida ante fallos.
+- **Estado:** `VALIDACIÓN PARCIAL`. Código y pruebas de migración aprobados localmente; build Release y prueba cifrada en Android no ejecutados con éxito.
+- **Requisitos/casos:** U3-D-04; fixture legacy con 2 usuarios, 3 tareas, foto/GPS/sesión; clave faltante; rollback por referencia inválida; idempotencia.
+- **Archivos cambiados:** `app.json`, `package.json`, `package-lock.json`, `src/db/migrations.ts`, `src/db/migrations.test.ts`, `src/app/_layout.tsx`; `.expo` y `android/` generados localmente e ignorados por Git. README y `docs/02`/`docs/03` actualizados.
+- **Cambios:** clave de 32 bytes en SecureStore, `PRAGMA key` antes de lectura, comprobación runtime de `cipher_version`, migración transaccional con IDs/campos exactos, rollback, verificación, cierre legacy y borrado posterior. Error visible con reintento; no se carga base vacía. La compilación SQLCipher nativa no quedó verificada.
+- **Verificaciones PASS:** `npm ci` (1281 paquetes antes de alinear SDK; advertencia de scripts opcionales); `npx expo install --fix`; `npx expo install --check`; `npm test -- --runTestsByPath src/db/migrations.test.ts` (1 suite, 5/5); `npm run typecheck`; `npx eslint src/db/migrations.ts src/db/migrations.test.ts src/app/_layout.tsx`; `npx prettier --check src/db/migrations.ts src/db/migrations.test.ts src/app/_layout.tsx app.json package.json`; `npx expo prebuild --platform android`.
+- **Build nativo:** `./gradlew assembleRelease` en ruta original falló en `:expo-sqlite:buildCMakeRelWithDebInfo[arm64-v8a]`, `ninja: error: mkdir(.../C_/Users/.../expo-sqlite/vendor/sqlcipher): No such file or directory`. Dos aliases temporales no resolvieron el build: unidad raíz falló al buscar `package.json`; junction/unidad padre falló Codegen por raíces diferentes `X:\...` y `C:\...`. No se produjo APK ni se afirma SQLCipher real.
+- **Dispositivo:** imágenes API 36.1 y 37.0 presentes; `adb devices -l` vacío y no hay AVD configurado. `adb` no está en `PATH`; el SDK existe.
+- **Context7:** no disponible; se usaron docs oficiales SDK 58 de Expo SQLite/SecureStore/Crypto y metadata local de tipos.
+- **Riesgos/bloqueos:** verificación nativa SQLCipher, reapertura offline sin Metro y pantalla de error en Android quedan pendientes del runner Android CI; Windows MAX_PATH/raíces CMake impidieron build local. No se repitió build tras más de dos workarounds.
+- **Siguiente acción:** continuar Firebase/Auth y, al habilitar CI en el paso 8/9, ejecutar build/API 36 y test real de migración; no cerrar aceptación U3 hasta que esa prueba sea verde.
+- **Autorización:** incluida en el plan aprobado; sin commit/push U3 todavía.
+
+## CHK-053 — Firebase Authentication y vínculo seguro de perfil legacy
+
+- **Fecha:** 2026-12-12.
+- **Agente:** OMP.
+- **Objetivo:** agregar Auth email/password, verificación/reset, persistencia AsyncStorage y vínculo local reautenticado sin perder el acceso legacy.
+- **Estado:** `VALIDACIÓN PARCIAL`. Código y tests locales aprobados; Firebase Emulator/servicio y flujos reales Android/iOS pendientes.
+- **Requisitos/casos:** U3-D-03/U3-D-05; alta, login, reset, reenvío/verificación, UID, correo coincidente, clave local y continuar offline.
+- **Archivos cambiados:** `src/firebase.ts`, `src/types/firebase-auth.d.ts`, `src/features/auth/auth-context.tsx`, `src/features/auth/auth-repository.ts`, `src/features/auth/auth-service.ts`, `src/features/auth/auth-service.test.ts`, `src/features/auth/auth-context.test.tsx`, `src/features/auth/hash.ts`, `src/features/auth/hash.test.ts`, `src/app/login.tsx`, `src/app/register.tsx`, `src/app/index.tsx`, `src/app/link-legacy.tsx`, `src/app/_layout.tsx`, `src/components/ActionButton.tsx`, `.env.example`, `package.json` y `package-lock.json`; `src/db/migrations.ts` y tests para versión 2.
+- **Cambios:** Firebase Auth usa `initializeAuth` + persistencia AsyncStorage; inicialización perezosa permite modo local si no hay configuración. Alta envía verificación; login/reset, refresco al volver a foreground y reenvío implementados. Perfil sin UID y mismo correo abre vínculo; vínculo exige correo Firebase verificado y clave local válida. Hash/salt se mantienen hasta ACK de sync, pendiente del paso 5. La migración v2 permite hash/salt NULL para perfiles Firebase nuevos y conserva tablas/IDs legacy.
+- **Verificaciones PASS:** `npm test`: 9 suites, 32/32; `npm run typecheck`; ESLint focal de archivos U3; `npx expo install --check`.
+- **Limitaciones:** no existe `.env.local` con proyecto del propietario; Firebase Auth Emulator aún no está configurado/ejecutado. No se afirma registro remoto ni correo real. El helper `getReactNativePersistence` está documentado oficialmente, pero el barrel de tipos de Firebase 13.5.0 no lo exporta para `firebase/auth`; `src/types/firebase-auth.d.ts` añade su contrato de RN.
+- **Riesgos pendientes:** configuración real Firebase y correo; reglas no añadidas todavía; sincronización no implementada; build SQLCipher Android local bloqueado (CHK-052).
+- **Siguiente acción:** implementar outbox/snapshots Firestore con sync bloqueado hasta `emailVerified=true`; Auth Emulator y E2E quedan para los pasos 7–9.
+- **Commit:** no hay commit/push U3 todavía.
+
+## CHK-054 — Outbox local-first y listeners Firestore
+
+- **Fecha:** 2026-12-12.
+- **Agente:** OMP.
+- **Objetivo:** sincronizar tareas entre SQLite SQLCipher y Firestore mediante outbox, snapshots, tombstones y UID.
+- **Estado:** `VALIDACIÓN PARCIAL`. Repositorio y servicio implementados; Firestore real/Emulator no se ejecutó.
+- **Requisitos/casos:** U3-D-06/U3-D-08; mutaciones atómicas, ACK concurrente, snapshot pendiente, privacidad, delete tombstone, aislamiento UID y limpieza hash tras ACK completo.
+- **Archivos cambiados:** `src/db/migrations.ts` y tests (esquema v3 y sync_id legacy); `src/features/tasks/tasks-repository.ts` y test; `src/features/sync/sync-service.ts` y test; `src/features/tasks/tasks-context.tsx`; `src/app/index.tsx`; README y `docs/02`/`docs/03`.
+- **Cambios:** outbox transaccional, coalescing por sync_id, ACK condicionado por `queued_at`, listener Firestore por UID, payload sin foto/GPS/credenciales, delete tombstone, single-flight por UID y limpieza hash/salt solo tras outbox vacío confirmado.
+- **Verificaciones PASS:** migración/repository/sync unitarios (3 suites/15 pruebas focales); suite completa tras el cambio (11 suites, 41/41); `npm run typecheck`; ESLint focal; `npx expo install --check`; Prettier focal (docs y archivos U3 modificados); validador de enlaces (6 Markdown, 0 errores).
+- **Limitaciones:** Firestore usa mocks en Jest; no se inició Rules Emulator ni se hicieron solicitudes a Firebase productivo. Offline/reconexión multi-dispositivo real y `onSnapshot` remoto: `NO EJECUTADO`. Build Android Release continúa bloqueado localmente (CHK-052).
+- **Riesgos:** LWW puede perder ediciones concurrentes; tombstones se conservan indefinidamente; Firebase sync solo se habilita con `emailVerified=true`.
+- **Siguiente acción:** seguir con reglas Firebase, pruebas del Rules Emulator y CI.
+- **Commit:** no hay commit/push U3 todavía.
+
+## CHK-055 — Importación manual JSONPlaceholder idempotente
+
+- **Fecha:** 2026-12-12.
+- **Agente:** OMP.
+- **Objetivo:** importar tareas externas sin duplicados, con datos remotos validados antes de persistir y con el outbox actualizado atómicamente.
+- **Estado:** `VALIDACIÓN PARCIAL`. Código y tests focales PASS; suite completa posterior al cambio y validación visual/Appium pendientes.
+- **Requisitos/casos:** U3-D-07; respuesta válida, importación repetida, dos usuarios, timeout, HTTP 503, JSON inválido, lote sobre 10 y rollback local.
+- **Archivos cambiados:** `src/db/migrations.ts` y tests (esquema v4); `src/features/tasks/tasks-repository.ts` y tests; `src/features/tasks/external-task-client.ts` y tests; `src/features/tasks/import-service.ts` y tests; `src/features/tasks/tasks-context.tsx`; `src/features/sync/sync-service.test.ts`; `src/components/ActionButton.tsx`; `src/app/index.tsx`; README, plan y bitácora.
+- **Cambios:** acción manual GET `todos?_limit=10`, sin PII, cancelación a 10 s; valida ID entero seguro positivo, título no vacío ≤100 caracteres, `completed` booleano y máximo 10 registros. HTTP/JSON inválido no llama al repositorio. Migración v3→v4 crea índice único parcial por usuario/origen/ID. Importación de cada lote y outbox `upsert` se confirman en una transacción; repeticiones no duplican ni reemplazan tareas existentes. Sin foto/GPS; descripción identifica el ID externo. El botón se deshabilita durante la petición y expone resultado/error accesible.
+- **Verificaciones PASS:** pruebas focales `npm test -- --runTestsByPath src/db/migrations.test.ts src/features/tasks/tasks-repository.test.ts src/features/tasks/external-task-client.test.ts src/features/tasks/import-service.test.ts src/features/sync/sync-service.test.ts` (5 suites, 27/27); `npm run typecheck`; ESLint focal; GET público `https://jsonplaceholder.typicode.com/todos?_limit=10` (HTTP 200, 10 registros con `id/title/completed` válidos).
+- **Limitaciones:** suite completa posterior al cambio, interacción visual Android/iOS, Appium y Rules Emulator: `NO EJECUTADO`. No se afirma sincronización Firebase real ni build nativo SQLCipher (CHK-052).
+- **Riesgos:** JSONPlaceholder es un servicio de demostración sin SLA; importación requiere conexión a Internet. Un conflicto de título editado se conserva localmente: el mismo ID externo nunca sobrescribe la tarea importada.
+- **Siguiente acción:** integrar reglas/emuladores y automatización Appium en CI; cerrar mitigación/documentación de moderadas con el gate final.
+- **Commit:** no hay commit/push U3 todavía.
+
+## CHK-056 — Reglas Firestore y auditoría defensiva
+
+- **Fecha:** 2026-12-12.
+- **Agente:** OMP.
+- **Objetivo:** limitar sync a cuentas verificadas y al UID propio, validar esquema y probar denegaciones solo en emuladores locales.
+- **Estado:** `VALIDACIÓN PARCIAL`. Rules Emulator `7/7` PASS y gate sin altas/críticas PASS; persisten avisos moderados de dependencias y no se probó Auth Emulator/Appium.
+- **Requisitos/casos:** U3-D-03/U3-D-06/U3-D-08; usuario verificado, anónimo, correo no verificado, UID ajeno, ownerUid falsificado, campos extra/privados, límites, identidad inmutable, tombstone y no borrado físico.
+- **Archivos cambiados:** `firestore.rules`, `firebase.json`, `scripts/firestore-rules.rules.test.mjs`, `src/features/tasks/sync-id.ts`, `src/features/tasks/tasks-repository.ts` y tests, `src/features/sync/sync-service.ts` y tests, `.gitignore`, `package.json`/lock; README, plan y bitácora.
+- **Cambios:** reglas default-deny; lectura/escritura solo en `users/{uid}/tasks/{syncId}` para UID autenticado con `email_verified=true`; allowlist exacta; límites de título/descripción/origen/ID; sync_id exige 32 caracteres hex minúsculos; timestamps de escritura del servidor; `createdAt` y origen externo inmutables; tombstone no resucita ni admite delete físico. Parser de snapshots rechaza IDs incompatibles con el repositorio. Tests fijan `demo-eva2-rules` y host local; no usan proyecto productivo. `npm run firebase:emulators`, `npm run test:security` y `npm run audit:security` agregados.
+- **Verificaciones PASS:** `npm run test:security` (Firestore Emulator estándar, 7/7); `npm test -- --runTestsByPath src/db/migrations.test.ts src/features/tasks/tasks-repository.test.ts src/features/sync/sync-service.test.ts` (3 suites, 18/18); `npm run typecheck`; `npm run audit:security` (umbral alto, 0 altas/críticas); `npm audit` residual 34 moderadas/0 altas y `npm audit --omit=dev` 20 moderadas/0 altas. `npm audit fix --ignore-scripts` y override `tar@8.1.8` redujeron las altas de 2 a 0; `ws` quedó en 7.5.15.
+- **Riesgos pendientes:** Firebase CLI 15.39.0 advierte que Firebase Tools 16 requerirá Java 25; la ejecución actual del emulador pasa. `npm audit` sigue reportando moderadas en Expo/Jest/Firebase CLI; la reparación forzada recomienda downgrade incompatible (Expo 52) o Firebase CLI 14.23 con `superstatic` que excluye Node 24, por eso no se aplicó. Auth Emulator, integración visual/Appium, CI y Firebase remoto: `NO EJECUTADO`.
+- **Siguiente acción:** integrar reglas/emuladores y automatización Appium en CI; cerrar mitigación/documentación de moderadas con el gate final.
+- **Commit:** no hay commit/push U3 todavía.
+
+## CHK-057 — Punto de reanudación U3
+
+- **Fecha:** 2026-12-12.
+- **Estado general:** pasos 1–7 completos; paso 8 en curso; paso 9 pendiente. El baseline U2 se publicó en el paso 1. Los cambios U3 aún no se han publicado.
+- **Estado del código:** importador JSONPlaceholder con idempotencia/esquema v4 y botón manual; Firestore Rules local con `demo-eva2-rules`; auditoría arregló altas mediante `tar@8.1.8` y `ws@7.5.15`. `sync_id` quedó alineado en repositorio, parser y Rules: 32 hex minúsculos. Paso 8 incluye `.nvmrc` 24.22.1, Appium 4.1.0/WDIO 10.2.0 + CLI/service/Mocha/JUnit, App ID Android/iOS `com.sebastianm69.eva2todo`, permisos iOS explícitos y workflow Android API36/37 + iOS. E2E ahora usa configs WDIO con Appium service, crea una SQLite legacy sintética en el sandbox antes del primer launch y prueba vínculo; cámara concedida/denegada, CRUD, importación y logout. Benchmark Android mide tres relanzamientos con 100 tareas y guarda JSON/JUnit. Todo lo nuevo sigue sin ejecutar en dispositivo/CI.
+- **Verificaciones observadas:** importación: 5 suites/27 pruebas PASS, typecheck/lint focal, Prettier focal y GET JSONPlaceholder HTTP 200/10 registros válidos. Seguridad: Rules Emulator 7/7 PASS, suites focales migración/repositorio/sync 3/18 PASS. Paso 8: `npm ci` PASS con avisos EBADENGINE por Node local 24.19.0; Jest 13/54; `typecheck`, `lint`, `format:check`, Expo install-check y Android prebuild PASS; `npm run audit:security` umbral alto PASS con 48 moderadas/0 altas (20/0 bajo `--omit=dev`). `npx wdio --version` 10.2.0 y `npx appium --version` 4.1.0. Fixture SQLite legacy local verificado. No se ejecutó Appium ni CI.
+- **Pendiente de verificar:** WDIO/Appium, benchmark de 100 tareas, Android API36/37 e iOS CI, artifacts y build Release. El benchmark compara solo tamaños de lista en el mismo build; falta baseline de código pre/post y evaluación de umbral 10%. No se contactó Firebase productivo. Build Android Release local sigue bloqueado por CMake/Codegen (CHK-052); no hay dispositivo/AVD local. Node local 24.19.0 no cumple WDIO; usar `.nvmrc` 24.22.1. Moderadas npm audit sin mitigación compatible con Expo58/WDIO10 aún quedan.
+- **Siguiente paso:** validar el fixture legacy y el flujo de permisos/offline con pruebas WDIO cuando haya runner; publicar el commit U3 para disparar CI, corregir fallos y cerrar solo con jobs Android API36/37, iOS y quality verdes. No usar `--force`.
+- **Entorno:** WDIO exige Node `24.22.1`; el Node local `24.19.0` no satisface ese engine. CI está fijado por `.nvmrc`; Appium local no se declara ejecutado.
+
+## CHK-058 — Harness WDIO, emuladores y rendimiento U3
+
+- **Fecha:** 2026-12-12.
+- **Estado:** `VALIDACIÓN PARCIAL`. CI y suites Appium están configurados; no se ejecutaron en runners Android/iOS.
+- **Cambios:** WDIO 10.2.0 usa `@wdio/appium-service`, Mocha y JUnit; Appium 4.1.0 inicia/detiene el server. Appium prepara una Auth account verificada y una SQLite U2 sintética sin sesión antes del primer launch; la app migra y completa vínculo con clave legacy. Flujos de login, registro/verificación/reset de clave desde la UI, vínculo, CRUD, filtros, import, aislamiento UID, cámara/GPS permitidos/denegados; Android alterna modo avión y sincroniza outbox al reconectar. Performance Android genera tres medidas de relanzamiento con 100 tareas.
+- **Workflow:** `.github/workflows/u3-mobile-ci.yml` quality + Rules Emulator + Jest, Android API36/37 con action SHA fijada, iOS Simulator, JUnit/screenshots/Logcat/Appium logs. Builds Release se instalan sin lanzar para que el fixture legacy entre antes de la migración. Auth/Firestore solo usan `demo-eva2-rules` y emuladores locales.
+- **Verificaciones PASS:** `npm ci` (18 avisos EBADENGINE por Node local `24.19.0`; lockfile instalado), Jest `13` suites/`54`, `npm run typecheck`, `npm run lint`, `npm run format:check`, `npx expo install --check`, Rules Emulator `7/7`, Android `npx expo prebuild`, `node --check` de e2e, fixture SQLite de prueba (1 usuario/2 tareas/sesión vacía/schema v1), WDIO `10.2.0`, Appium `4.1.0`, `npm run audit:security` umbral alto PASS, Auth Emulator local (registro, verificación, reset de clave y limpieza de cuenta sintética) PASS.
+- **Auditoría:** 48 moderadas/0 altas en árbol completo; 20 moderadas/0 altas con `--omit=dev`. `npm audit fix` sin `--force` y override `tar@8.1.8` dejaron altas en 0. No se degradó Expo/WDIO/Firebase CLI para ocultar moderadas.
+- **Límites:** Appium, benchmark, XCUITest, build Android Release y GitHub Actions todavía no ejecutados. Benchmark mide solo el build actual (no hay baseline de código previo ni umbral de regresión evaluado). Sync offline visual implementado en Android E2E, aún sin ejecución. Node local no satisface WDIO; runners usan `.nvmrc` `24.22.1`. CMake/Codegen local sigue bloqueado (CHK-052).
+- **Siguiente paso:** publicar el commit U3 para disparar CI, revisar artifacts, corregir fallos y cerrar solo con jobs `quality`, Android API36/37 e iOS verdes. Después registrar métricas reales y reconciliar el baseline de performance pre/post; no usar `--force`.

@@ -1,10 +1,10 @@
 # AGENTS.md — Contrato de gobernanza para agentes de desarrollo
 
-> **Proyecto:** To-Do móvil ampliada — Desarrollo de Aplicaciones Móviles, Unidad 2
+> **Proyecto:** To-Do móvil ampliada — Evaluación sumativa U3
 > **Ubicación:** raíz del repositorio Git
-> **Versión documental:** 1.0 — reglas de desarrollo aprobadas por el usuario el 2026-11-21
-> **Estado:** reglas aprobadas; RF-01 a RF-13 implementados según el código y `README.md`. La validación académica sigue parcial: G1, G3 y G4 (`README.md`, sección 4.4; `docs/03`, sección 3).
-> **Alcance inmediato:** CHK-049 no dejó tareas de código pendientes. La reconciliación documental vigente se registra en CHK-050; toda etapa nueva requiere autorización expresa (sección 5).
+> **Versión documental:** 2.0 — plan U3 aprobado por el usuario el 2026-12-12
+> **Estado:** baseline U2 y CHK-050 preservados; implementación U3 autorizada, en desarrollo. Ver estado real en `README.md` y `docs/04`.
+> **Alcance inmediato:** ejecutar el plan U3 aprobado: SQLCipher, Firebase Auth/Firestore, vínculo legacy, outbox, importación JSONPlaceholder, reglas y pruebas, CI Android/iOS y evidencia. No declarar verde lo que no se haya ejecutado.
 
 ## 1. Propósito y aplicación
 
@@ -43,11 +43,13 @@ Los PDF del enunciado (`Evaluación_U2.pdf` y `Rúbrica_U2.pdf`) son fuentes aca
 4. Documentos especializados (`docs/01`, `docs/03`).
 5. Bitácora e información histórica.
 
-**Contradicción conocida y aceptada:** el enunciado exige Ionic + Capacitor; el equipo aprobó React Native + Expo. Queda registrada como riesgo en `docs/01` y `docs/02`. No se reabre sin autorización.
+**Decisión vigente U3:** conservar React Native + Expo aunque el enunciado mencione Ionic/Capacitor; justificarlo en `README.md`. El plan aprobado reemplaza el alcance U2 sin API/sync: U3 incorpora Firebase Auth, Firestore y JSONPlaceholder. Las pruebas de reglas y seguridad usan emuladores locales; el smoke test de API solo hace GET público a JSONPlaceholder. No se conectan pruebas ofensivas a Firebase de producción.
 
 Si aparece una contradicción material nueva: detener únicamente el trabajo afectado, conservar los cambios existentes y presentar el conflicto con alternativas. No actualizar documentación para encubrir una incompatibilidad.
 
-## 2. Línea base congelada
+## 2. Baseline U2 y cambios U3 autorizados
+
+La tabla siguiente conserva decisiones de la implementación U2. Las excepciones U3 de la subsección 2.1 las reemplazan solo para esta entrega.
 
 | Área              | Decisión aprobada que no puede cambiarse sin autorización                                                                                                     |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -63,9 +65,16 @@ Si aparece una contradicción material nueva: detener únicamente el trabajo afe
 | Calidad           | TypeScript estricto, ESLint, Prettier, Jest con `jest-expo`, React Native Testing Library.                                                                    |
 | Git               | Repositorio local, rama `main`, remoto `origin` (GitHub). Push solo con autorización expresa del equipo.                                                      |
 
-**Prohibido sin aprobación expresa:** sustituir tecnologías, alterar navegación, introducir funcionalidades no solicitadas, añadir bibliotecas, actualizar versiones, crear capas arquitectónicas innecesarias, modificar pruebas para hacerlas pasar, añadir servicios web o APIs externas.
+### 2.1. Cambios aprobados para U3
 
-**Versiones:** no fijar a mano. Instalar con `npx expo install <paquete>` y verificar con `npx expo install --check`. Referencia de la línea base EVA1 (no es una aprobación para EVA2): Expo `~58.0.22`, React `19.3.0`, React Native `0.88.1`, Expo Router `~58.0.29`, Jest `~30.5.2`, `jest-expo` `~58.0.13`, RNTL `^14.1.0`. Confirmar con Context7 antes de usarlas.
+- Stack: React Native + Expo permanece; Firebase Authentication + Cloud Firestore, SQLCipher, `expo-dev-client`, `expo-secure-store`, AsyncStorage, importación JSONPlaceholder, reglas/Emulator Suite y Appium/WDIO quedan aprobados dentro del plan U3.
+- Las versiones fijadas y scripts objetivo constan en `README.md` y `docs/02`. Las dependencias Expo se instalan con `npx expo install`; no agregar dependencias fuera del plan sin autorización.
+- Las nuevas rutas/capas deben limitarse a auth/vínculo, sincronización, importación, pruebas y configuración declaradas en U3; no ampliar el producto.
+- API key Firebase cliente no equivale a secreto de servicio. No incluir claves privadas, `.env.local`, credenciales de servicio o PII en Git, logs o payloads externos.
+
+**Prohibido fuera del plan aprobado:** cambiar frameworks, añadir servicios/capacidades no listados, alterar navegación existente sin necesidad U3, debilitar pruebas o reglas, guardar secretos, conectar pruebas ofensivas a producción, usar `--force` o reescribir historial.
+
+- **Versiones:** paquetes Expo se instalan con `npx expo install <paquete>` y se validan con `npx expo install --check`. U3 fija Node `24.22.1`, WDIO `10.2.0`, Appium `4.1.0`, UiAutomator2 `10.8.5`, XCUITest `13.9.8` y la acción Android por SHA, según `README.md`. Para esta sesión Context7 no estaba conectado; se consultaron fuentes oficiales Expo/Firebase/Appium/WDIO/GitHub y metadata npm para las versiones fijadas. Registrar cualquier futura falta de fuente con `CONTEXT7_NO_DISPONIBLE`.
 
 ## 3. Context7 obligatorio
 
@@ -194,8 +203,8 @@ No reportar como creado, probado, publicado o aprobado nada que no se haya verif
 
 ## 12. Estado de referencia
 
-- La raíz del repositorio es `.`; rama `main`, remoto `origin` (GitHub). Consultar `git status` y `git log` antes de cada tarea; los commits y su alcance constan en `docs/04`.
-- RF-01 a RF-13 están implementados. La estructura vigente incluye `src/app/`, `src/components/`, `src/db/`, `src/features/auth/`, `src/features/tasks/`, `src/features/camera/`, `src/features/location/` y `src/theme/`.
-- Los flujos de Android se documentan en `README.md`, sección 4.3, y `docs/03`. Expo Go + Metro se usó para las pruebas; el build nativo no se ejecutó y el riesgo de CP-MOV-06 sigue aceptado (CHK-047).
-- Gates actuales: G1 `PARCIAL` (instalación limpia no repetida tras los últimos cambios), G3 `PARCIAL` (limitación de Expo Go al cortar Metro) y G4 `PARCIAL` (sin archivo Word/PDF), según `README.md`, sección 4.4, y `docs/03`, sección 3.
-- CHK-049 no dejó una tarea funcional abierta. No iniciar una etapa nueva ni ampliar requisitos sin autorización expresa (sección 5).
+- El baseline U2 estaba en `main`, `HEAD=8f7b9a0` antes de publicar CHK-050. Los seis cambios documentales se publicaron en `4f82bf7`; el clon de trabajo U3 parte de ese commit. Verificar el estado real antes de cada commit/push.
+- RF-01 a RF-13, SQLite, autenticación local, CRUD, cámara y GPS pertenecen al baseline U2. La estructura inicial está en `src/app/`, `src/components/`, `src/db/`, `src/features/auth/`, `src/features/tasks/`, `src/features/camera/`, `src/features/location/` y `src/theme/`.
+- U3 está autorizado y en desarrollo; el estado vigente, scripts ejecutados y evidencias constan en `README.md` y en el nuevo checkpoint de `docs/04`. No afirmar build nativo, migración cifrada, Rules Emulator, Appium o CI hasta observar sus resultados.
+- Context7 MCP no estaba conectado en el preflight U3 (`o2ctl mcp list`: sin servidores); se consultó la documentación oficial conforme a la sección 3. No afirmar consulta Context7.
+- CHK-050 es histórico, no bloquea la autorización U3. El plan aprobado delimita el alcance de esta etapa.

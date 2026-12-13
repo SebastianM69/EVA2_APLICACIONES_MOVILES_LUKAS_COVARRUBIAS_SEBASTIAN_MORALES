@@ -1,8 +1,10 @@
-import { generarSalt, hashClave } from './hash';
+import { hashClave } from './hash';
 import type { Usuario, UsuarioRepository } from './auth-repository';
 
 export const CLAVE_MIN_LENGTH = 8;
 export const MENSAJE_CREDENCIALES = 'Correo o clave incorrectos';
+export const MENSAJE_FIREBASE_NO_CONFIGURADO =
+  'Firebase no está configurado. Completa .env.local para usar la cuenta remota.';
 
 export type ResultadoAuth =
   { ok: true; usuario: Usuario } | { ok: false; error: string };
@@ -12,7 +14,7 @@ export type DatosLogin = { correo: string; clave: string };
 
 const CORREO_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function normalizarCorreo(correo: string): string {
+export function normalizarCorreo(correo: string): string {
   return correo.trim().toLowerCase();
 }
 
@@ -29,38 +31,12 @@ export function validarRegistro(datos: DatosRegistro): string | null {
   return null;
 }
 
-export async function registrarUsuario(
-  repo: UsuarioRepository,
-  datos: DatosRegistro,
-): Promise<ResultadoAuth> {
-  const errorValidacion = validarRegistro(datos);
-  if (errorValidacion) {
-    return { ok: false, error: errorValidacion };
-  }
-
-  const correo = normalizarCorreo(datos.correo);
-  if (await repo.buscarPorCorreo(correo)) {
-    return { ok: false, error: 'Ya existe una cuenta con ese correo' };
-  }
-
-  const salt = await generarSalt();
-  const claveHash = await hashClave(salt, datos.clave);
-  const usuario = await repo.crear({
-    nombre: datos.nombre.trim(),
-    correo,
-    claveHash,
-    salt,
-  });
-  await repo.guardarSesion(usuario.id);
-  return { ok: true, usuario };
-}
-
 export async function iniciarSesionUsuario(
   repo: UsuarioRepository,
   datos: DatosLogin,
 ): Promise<ResultadoAuth> {
   const encontrado = await repo.buscarPorCorreo(normalizarCorreo(datos.correo));
-  if (!encontrado) {
+  if (!encontrado || !encontrado.salt || !encontrado.claveHash) {
     return { ok: false, error: MENSAJE_CREDENCIALES };
   }
 
@@ -76,6 +52,8 @@ export async function iniciarSesionUsuario(
       id: encontrado.id,
       nombre: encontrado.nombre,
       correo: encontrado.correo,
+      firebaseUid: encontrado.firebaseUid,
+      emailVerified: encontrado.emailVerified,
     },
   };
 }

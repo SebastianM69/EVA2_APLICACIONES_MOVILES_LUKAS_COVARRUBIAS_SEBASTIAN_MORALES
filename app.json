@@ -8,7 +8,12 @@
     "scheme": "eva2-todo-movil",
     "userInterfaceStyle": "light",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "bundleIdentifier": "com.sebastianm69.eva2todo",
+      "icon": "./assets/expo.icon",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Permitir tomar fotografías asociadas a tus tareas.",
+        "NSLocationWhenInUseUsageDescription": "Permitir guardar la ubicación al crear una tarea."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -17,7 +22,8 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.sebastianm69.eva2todo"
     },
     "plugins": [
       "expo-router",
@@ -30,7 +36,13 @@
         }
       ],
       "expo-status-bar",
-      "expo-sqlite"
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true

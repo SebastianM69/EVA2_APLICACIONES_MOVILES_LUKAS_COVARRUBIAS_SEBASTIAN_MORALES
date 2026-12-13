@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
+  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -15,13 +16,34 @@ import { useAuth } from '@/features/auth/auth-context';
 import { colors, spacing } from '@/theme/tokens';
 
 export default function LoginScreen() {
-  const { iniciarSesion } = useAuth();
+  const {
+    error: errorAuth,
+    iniciarSesion,
+    iniciarSesionLegacy,
+    restablecerClave,
+  } = useAuth();
   const [correo, setCorreo] = useState('');
   const [clave, setClave] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async () => {
     setError(await iniciarSesion({ correo, clave }));
+  };
+
+  const handleLegacyLogin = async () => {
+    setError(await iniciarSesionLegacy({ correo, clave }));
+  };
+
+  const handleReset = async () => {
+    const resultado = await restablecerClave(correo);
+    if (resultado) {
+      setError(resultado);
+      return;
+    }
+    Alert.alert(
+      'Restablecimiento de clave',
+      'Si la cuenta existe, recibirás instrucciones por correo.',
+    );
   };
 
   return (
@@ -36,6 +58,7 @@ export default function LoginScreen() {
         <View style={styles.form}>
           <TextInput
             accessibilityLabel="Correo"
+            testID="auth-email"
             style={styles.input}
             value={correo}
             onChangeText={setCorreo}
@@ -47,6 +70,7 @@ export default function LoginScreen() {
           />
           <TextInput
             accessibilityLabel="Clave"
+            testID="auth-password"
             style={styles.input}
             value={clave}
             onChangeText={setClave}
@@ -54,14 +78,31 @@ export default function LoginScreen() {
             placeholderTextColor={colors.textSecondary}
             secureTextEntry
           />
-          {error ? (
+          {(error ?? errorAuth) ? (
             <Text accessibilityRole="alert" style={styles.error}>
-              {error}
+              {error ?? errorAuth}
             </Text>
           ) : null}
-          <ActionButton label="Entrar" onPress={handleSubmit} />
+          <ActionButton
+            label="Entrar"
+            testID="auth-login-submit"
+            onPress={handleSubmit}
+          />
+          <ActionButton
+            label="Usar cuenta local"
+            testID="auth-legacy-login"
+            variant="secondary"
+            onPress={handleLegacyLogin}
+          />
+          <ActionButton
+            label="Olvidé mi clave"
+            testID="auth-reset-password"
+            variant="secondary"
+            onPress={handleReset}
+          />
           <ActionButton
             label="Crear cuenta"
+            testID="auth-register-link"
             variant="secondary"
             onPress={() => router.push('/register')}
           />

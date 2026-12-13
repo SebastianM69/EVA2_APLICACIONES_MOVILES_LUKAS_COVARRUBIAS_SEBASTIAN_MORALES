@@ -1,0 +1,170 @@
+name: U3 Mobile CI
+
+on:
+  push:
+    branches: [main, u3-evaluacion]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: u3-mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EXPO_PUBLIC_FIREBASE_API_KEY: demo-api-key
+  EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN: demo-eva2-rules.firebaseapp.com
+  EXPO_PUBLIC_FIREBASE_PROJECT_ID: demo-eva2-rules
+  EXPO_PUBLIC_FIREBASE_APP_ID: 1:123:web:demo
+  EXPO_PUBLIC_USE_FIREBASE_EMULATORS: 'true'
+
+jobs:
+  quality:
+    name: Quality, Jest, Rules Emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - run: npx expo install --check
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run audit:security
+      - run: npm run test:security
+
+  android:
+    name: Android API ${{ matrix.api-level }} / Appium
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api-level: 36
+            avd-name: U3_API36_1_Pixel
+            profile: pixel_7
+          - api-level: 37
+            avd-name: U3_API37_0_Tablet
+            profile: pixel_tablet
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci
+      - run: npx expo install --check
+      - name: Generate native Android project
+        run: npx expo prebuild --platform android
+      - name: Build Release APK
+        working-directory: android
+        run: ./gradlew --no-daemon assembleRelease
+      - name: Install Appium Android driver
+        run: npx appium driver install uiautomator2@10.8.5
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: ${{ matrix.api-level }}
+          avd-name: ${{ matrix.avd-name }}
+          profile: ${{ matrix.profile }}
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot
+          disable-animations: true
+          script: |
+            mkdir -p artifacts
+            adb emu geo fix -70.66 -33.45
+            adb install android/app/build/outputs/apk/release/app-release.apk
+            npm run test:e2e:android
+            if [ "${{ matrix.api-level }}" = "36" ]; then npm run test:performance:android; fi
+      - name: Capture Android diagnostics
+        if: always()
+        run: |
+          mkdir -p artifacts
+          adb logcat -d -v threadtime > artifacts/android-logcat.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-api-${{ matrix.api-level }}-evidence
+          path: |
+            artifacts/**
+            e2e/artifacts/**
+            firestore-debug.log
+          if-no-files-found: warn
+          retention-days: 14
+
+  ios:
+    name: iOS Simulator / Appium
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - run: npx expo install --check
+      - name: Generate native iOS project
+        run: npx expo prebuild --platform ios
+      - name: Boot iOS Simulator
+        id: simulator
+        shell: bash
+        run: |
+          SIMULATOR_ID="$(xcrun simctl list devices available | grep -m1 -E 'iPhone.*\([A-F0-9-]+\)' | sed -E 's/.*\(([A-F0-9-]+)\).*/\1/')"
+          test -n "$SIMULATOR_ID"
+          xcrun simctl boot "$SIMULATOR_ID" || true
+          xcrun simctl bootstatus "$SIMULATOR_ID" -b
+          echo "udid=$SIMULATOR_ID" >> "$GITHUB_OUTPUT"
+      - name: Build and install Release app without launching
+        shell: bash
+        run: |
+          WORKSPACE="$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)"
+          SCHEME="$(basename "$WORKSPACE" .xcworkspace)"
+          DERIVED_DATA="$RUNNER_TEMP/DerivedData"
+          test -d "$WORKSPACE"
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -configuration Release -sdk iphonesimulator -destination "platform=iOS Simulator,id=${{ steps.simulator.outputs.udid }}" -derivedDataPath "$DERIVED_DATA" CODE_SIGNING_ALLOWED=NO
+          APP_PATH="$(find "$DERIVED_DATA/Build/Products/Release-iphonesimulator" -maxdepth 1 -name '*.app' -print -quit)"
+          test -d "$APP_PATH"
+          xcrun simctl install "${{ steps.simulator.outputs.udid }}" "$APP_PATH"
+      - name: Install Appium iOS driver
+        run: npx appium driver install xcuitest@13.9.8
+      - name: Run WDIO against local emulators
+        env:
+          IOS_SIMULATOR_UDID: ${{ steps.simulator.outputs.udid }}
+        run: npm run test:e2e:ios
+      - name: Capture iOS diagnostics
+        if: always()
+        run: |
+          mkdir -p artifacts
+          xcrun simctl spawn booted log show --last 10m --style compact > artifacts/ios-system.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-simulator-evidence
+          path: |
+            artifacts/**
+            e2e/artifacts/**
+            firestore-debug.log
+          if-no-files-found: warn
+          retention-days: 14

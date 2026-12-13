@@ -1,7 +1,7 @@
 # 02 — Decisiones y arquitectura
 
-> **Estado:** decisiones aprobadas por el usuario el 2026-11-21.
-> **Regla:** cualquier cambio requiere aprobación expresa y actualización de este documento.
+> **Estado:** las decisiones listadas en las secciones 1–6 describen la arquitectura U2. El plan U3 fue aprobado el 2026-12-12 y se registra en la sección 7; cambios fuera de ese plan requieren aprobación expresa.
+> **Regla:** actualizar esta arquitectura solo con decisiones aprobadas o ajustes técnicos necesarios para cumplir los criterios U3 sin debilitar seguridad/datos.
 
 ## 1. Decisiones aprobadas
 
@@ -78,13 +78,13 @@ sesion(
 
 ## 4. Justificación del stack frente a Capacitor (requisito del enunciado)
 
-| Función            | Capacitor / Ionic (enunciado)  | Expo / React Native (aprobado)  | Estado y evidencia                                                                          |
-| ------------------ | ------------------------------ | ------------------------------- | ------------------------------------------------------------------------------------------- |
-| Cámara             | Capacitor Camera               | `expo-camera`                   | Implementada; pruebas CP-PER-01/02 y casos Android CP-MOV-02/03.                            |
-| Ubicación          | Capacitor Geolocation          | `expo-location`                 | Implementada; pruebas CP-GPS-01/02 y casos Android CP-MOV-04/05.                            |
-| Persistencia local | Capacitor Preferences / SQLite | `expo-sqlite`                   | Implementada; autenticación y tareas persisten localmente (CHK-006/007/016).               |
-| CLI                | Ionic CLI                      | `npx expo start`                | Expo Go + Metro verificados; build nativo Android no ejecutado (decisión 16).               |
-| UI                 | Componentes Ionic              | Componentes RN con `StyleSheet` | Pantallas implementadas; evidencia Android en `README.md`, sección 4.3.                     |
+| Función            | Capacitor / Ionic (enunciado)  | Expo / React Native (aprobado)  | Estado y evidencia                                                            |
+| ------------------ | ------------------------------ | ------------------------------- | ----------------------------------------------------------------------------- |
+| Cámara             | Capacitor Camera               | `expo-camera`                   | Implementada; pruebas CP-PER-01/02 y casos Android CP-MOV-02/03.              |
+| Ubicación          | Capacitor Geolocation          | `expo-location`                 | Implementada; pruebas CP-GPS-01/02 y casos Android CP-MOV-04/05.              |
+| Persistencia local | Capacitor Preferences / SQLite | `expo-sqlite`                   | Implementada; autenticación y tareas persisten localmente (CHK-006/007/016).  |
+| CLI                | Ionic CLI                      | `npx expo start`                | Expo Go + Metro verificados; build nativo Android no ejecutado (decisión 16). |
+| UI                 | Componentes Ionic              | Componentes RN con `StyleSheet` | Pantallas implementadas; evidencia Android en `README.md`, sección 4.3.       |
 
 La tabla registra tecnologías y evidencia disponible; no afirma superioridad ni ventajas cuantitativas no medidas.
 
@@ -101,3 +101,23 @@ La tabla registra tecnologías y evidencia disponible; no afirma superioridad ni
 - **Stack distinto del enunciado.** Ionic + Capacitor pedido; React Native + Expo aprobado. Explicar en la entrega con la tabla de la sección 4.
 - **Sin pruebas de integración de red** (no hay red que probar).
 - **Expo Go como runtime.** Los flujos de `expo-sqlite`, `expo-camera`, `expo-location` y `expo-crypto` se ejercitaron en la app con Expo Go según `README.md` y `docs/03`. Esto no valida un build nativo, que no se ejecutó. CP-MOV-06 conserva el riesgo aceptado de Expo Go al perder la conexión con Metro (CHK-047).
+
+## 7. Decisiones de arquitectura U3
+
+Las decisiones U3-D-01 a U3-D-11 fueron aprobadas en el plan U3 y se justifican individualmente en `README.md`. Esta sección fija los contratos vigentes. SQLCipher tiene migración Jest 5/5 y build nativo pendiente por Windows. Auth/vínculo y sync local-first tienen pruebas unitarias; Auth/Firestore Emulator y configuración remota siguen pendientes.
+
+| ID      | Contrato aprobado                                                                                                             |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| U3-D-01 | Conservar React Native + Expo; no migrar a Ionic/Capacitor.                                                                   |
+| U3-D-02 | README como informe de hasta seis páginas más guía; publicación completa en GitHub, sin ZIP/RAR.                              |
+| U3-D-03 | Firebase Authentication email/password + Firestore; email verificado y reglas por UID; sin cuenta de servicio.                |
+| U3-D-04 | SQLCipher con clave aleatoria de 256 bits en SecureStore; migración legacy transaccional y fail-safe.                         |
+| U3-D-05 | Vincular legacy solo tras reautenticación local y correo normalizado coincidente/verificado; conservar modo local si falla.   |
+| U3-D-06 | SQLite local-first, outbox, `onSnapshot`, tombstones y última escritura aceptada por servidor; los conflictos no se fusionan. |
+| U3-D-07 | Importación manual JSONPlaceholder `GET /todos?_limit=10`, validada e idempotente por `source/external_id`.                   |
+| U3-D-08 | Firestore no recibe foto, URI, latitud ni longitud; esos datos permanecen locales.                                            |
+| U3-D-09 | GitHub Actions Android API 36/37 + iOS Simulator, Appium/WDIO y action Android fijada por SHA.                                |
+| U3-D-10 | IDs `com.sebastianm69.eva2todo`, permisos iOS explícitos y test IDs estables para automatización.                             |
+| U3-D-11 | Node 24.22.1, WebdriverIO 10.2.0, Appium 4.1.0, UiAutomator2 10.8.5, XCUITest 13.9.8 y action Android fijada.                 |
+
+**Riesgos aprobados que no se deben ocultar:** LWW puede sobrescribir ediciones concurrentes; perder la clave SecureStore deja ilegible SQLCipher; fotos/GPS no se sincronizan; Email/Password depende de Firebase; CI iOS depende del runtime macOS; el repositorio público expone todo lo versionado. Los criterios de pruebas y las fuentes están en `README.md`.

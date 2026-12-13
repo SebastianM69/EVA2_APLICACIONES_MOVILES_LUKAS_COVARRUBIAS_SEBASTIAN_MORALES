@@ -5,6 +5,8 @@
 > **Fuentes académicas:** `Evaluación_U2.pdf` (enunciado) y `Rúbrica_U2.pdf` (rúbrica), no versionados en este repositorio.
 > **Objetivo académico:** nivel **Sobresaliente (90 %–100 %)** para los indicadores cubribles; ver riesgo aceptado en la sección 4.
 
+> Las secciones 1–6 documentan históricamente la evaluación U2. La evaluación sumativa U3 autorizada el 2026-12-12 se incorpora en la sección 7 y en `README.md`.
+
 ## 1. Requisitos del enunciado
 
 Desde el enunciado (`Evaluación_U2.pdf`):
@@ -74,3 +76,20 @@ Puntajes leídos de `Rúbrica_U2.pdf` (niveles Bajo / Medio / Alto / Sobresalien
 - [x] Evidencias de `docs/evidencias/` referenciadas en README sección 10 (EV-01 a EV-45).
 - [x] Exención de APIs: confirmada por escrito por el profesor (README sección 16.3).
 - [x] Riesgo de stack explicado: README sección 6.1 y `docs/02`, sección 4.
+
+## 7. Evaluación sumativa U3
+
+### 7.1. Indicadores
+
+| Indicador                             |  Máximo | Descriptor sobresaliente y evidencia requerida                                                            |
+| ------------------------------------- | ------: | --------------------------------------------------------------------------------------------------------- |
+| Entornos complejos y varios sistemas  |      30 | Dos AVD Android API 36/37 e iOS Simulator CI, perfiles/permisos/red y evidencias reproducibles.           |
+| Depuración experta y rendimiento      |      40 | Reproducir fallo complejo, demostrar causa raíz, corregir con regresión y comparar mediana de 100 tareas. |
+| Automatización sofisticada y continua |      30 | Jest, Firebase Rules Emulator, Appium Android/iOS, informes, logs/capturas y workflow verde.              |
+| **Total objetivo**                    | **100** | Meta de trabajo; nota final no garantizada.                                                               |
+
+### 7.2. Alcance U3 autorizado
+
+Firebase Authentication email/password y Cloud Firestore; SQLCipher local; vínculo reautenticado de perfiles legacy; SQLite local-first con outbox/snapshots/tombstones; importación manual e idempotente desde JSONPlaceholder; fotos/GPS solo locales; reglas por UID y correo verificado; CI Android API 36/37 e iOS Simulator; Appium y evidencia de depuración/performance. React Native + Expo se conserva; el usuario reemplaza el `.rar` del enunciado por el repositorio GitHub.
+
+La selección de tecnologías, alternativas, tradeoffs, pruebas y fuentes oficiales está detallada en `README.md`, sección `Decisiones de diseño U3 y justificación`, y en `docs/02`.

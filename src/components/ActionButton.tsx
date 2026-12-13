@@ -8,6 +8,8 @@ type ActionButtonProps = {
   variant?: 'primary' | 'secondary' | 'danger';
   accessibilityLabel?: string;
   compact?: boolean;
+  disabled?: boolean;
+  testID?: string;
 };
 
 export function ActionButton({
@@ -16,17 +18,23 @@ export function ActionButton({
   variant = 'primary',
   accessibilityLabel,
   compact = false,
+  disabled = false,
+  testID,
 }: ActionButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
+      testID={testID}
+      disabled={disabled}
+      accessibilityState={{ disabled }}
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
         compact && styles.compact,
         styles[variant],
-        pressed && styles.pressed,
+        disabled && styles.disabled,
+        pressed && !disabled && styles.pressed,
       ]}
     >
       <Text
@@ -68,6 +76,9 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.78,
+  },
+  disabled: {
+    opacity: 0.55,
   },
   compact: {
     paddingHorizontal: spacing.two,
