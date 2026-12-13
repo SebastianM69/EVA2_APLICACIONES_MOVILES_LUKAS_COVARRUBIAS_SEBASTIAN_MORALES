@@ -105,11 +105,18 @@ jobs:
           fi
           rm -rf "$TOOLS"
           mv "$NEW_TOOLS" "$TOOLS"
-          VERSION="$("$TOOLS/bin/sdkmanager" --version | grep -Eo '^[0-9][0-9.]*' | head -n 1)"
+          VERSION="$(sed -nE 's/^Pkg.Revision[[:space:]]*=[[:space:]]*([0-9.]+).*$/\1/p' "$TOOLS/source.properties" | sed -n '1p')"
+          SDKMANAGER_VERSION="$("$TOOLS/bin/sdkmanager" --version | sed -n '1p')"
           MINIMUM_VERSION='22.0'
-          LOWEST_VERSION="$(printf '%s\n%s\n' "$VERSION" "$MINIMUM_VERSION" | sort -V | head -n 1)"
+          if [ -z "$VERSION" ]; then
+            ERROR_DETAIL='Command-line Tools source.properties has no Pkg.Revision.'
+            echo "$ERROR_DETAIL" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error title=Android SDK tools install failed::$ERROR_DETAIL"
+            exit 1
+          fi
+          LOWEST_VERSION="$(printf '%s\n%s\n' "$VERSION" "$MINIMUM_VERSION" | sort -V | sed -n '1p')"
           if [ "$LOWEST_VERSION" != "$MINIMUM_VERSION" ]; then
-            ERROR_DETAIL="Expected Command-line Tools >= $MINIMUM_VERSION; found ${VERSION:-unknown}."
+            ERROR_DETAIL="Expected Command-line Tools >= $MINIMUM_VERSION; found package revision $VERSION (sdkmanager $SDKMANAGER_VERSION)."
             echo "$ERROR_DETAIL" >> "$GITHUB_STEP_SUMMARY"
             echo "::error title=Android SDK tools install failed::$ERROR_DETAIL"
             exit 1
@@ -139,7 +146,7 @@ jobs:
           heap-size: 512M
           arch: x86_64
           target: google_apis
-          emulator-boot-timeout: 900
+          emulator-boot-timeout: 1200
           emulator-options: -no-window -gpu swiftshader_indirect -no-audio -no-boot-anim -no-snapshot
           disable-animations: true
           script: |
@@ -156,10 +163,18 @@ jobs:
                 echo '### WDIO Android failure'
                 echo 'Last 80 lines (Auth Emulator codes redacted):'
                 echo '```text'
-                sed -E -e 's#To verify the email address .*#Auth Emulator verification link [REDACTED]#' -e 's#To reset the password for .*#Auth Emulator password reset link [REDACTED]#' -e 's#oobCode=[^&[:space:]]+#oobCode=[REDACTED]#g' "$ANDROID_WDIO_LOG" | tail -n 80
+                sed -E -e 's#To verify the email address .*#Auth Emulator verification link [REDACTED]#' -e 's#To reset the password for .*#Auth Emulator password reset link [REDACTED]#' -e 's#oobCode=[^&[:space:]]+#oobCode=[REDACTED]#g' -e 's#idToken=[^&[:space:]]+#idToken=[REDACTED]#g' -e 's#refreshToken=[^&[:space:]]+#refreshToken=[REDACTED]#g' -e 's#[[:alnum:]._%+-]+@example\.test#[TEST_EMAIL]#g' "$ANDROID_WDIO_LOG" | tail -n 80
                 echo '```'
               } >> "$GITHUB_STEP_SUMMARY"
-              echo "::error title=WDIO Android failed::Exit code $TEST_STATUS; inspect the step summary."
+              SANITIZED_LOG="$RUNNER_TEMP/android-wdio-sanitized.log"
+              sed -E -e 's#To verify the email address .*#Auth Emulator verification link [REDACTED]#' -e 's#To reset the password for .*#Auth Emulator password reset link [REDACTED]#' -e 's#oobCode=[^&[:space:]]+#oobCode=[REDACTED]#g' -e 's#idToken=[^&[:space:]]+#idToken=[REDACTED]#g' -e 's#refreshToken=[^&[:space:]]+#refreshToken=[REDACTED]#g' -e 's#[[:alnum:]._%+-]+@example\.test#[TEST_EMAIL]#g' "$ANDROID_WDIO_LOG" > "$SANITIZED_LOG"
+              ERROR_DETAIL="$(grep -Ei 'Error:|failed|failure|timeout|assertion|NoSuch|not found|Unable' "$SANITIZED_LOG" | tail -n 1 | cut -c1-400 || true)"
+              ERROR_DETAIL="${ERROR_DETAIL//'%'/'%25'}"
+              ERROR_DETAIL="${ERROR_DETAIL//$'\r'/'%0D'}"
+              ERROR_DETAIL="${ERROR_DETAIL//$'\n'/'%0A'}"
+              ERROR_DETAIL="${ERROR_DETAIL//'::'/'%3A%3A'}"
+              if [ -z "$ERROR_DETAIL" ]; then ERROR_DETAIL="Exit code $TEST_STATUS; inspect the step summary."; fi
+              echo "::error title=WDIO Android failed::$ERROR_DETAIL"
               exit "$TEST_STATUS"
             fi
             if [ "${{ matrix.api-level }}" = "36" ]; then
@@ -185,12 +200,23 @@ jobs:
         run: |
           mkdir -p artifacts
           adb devices -l > artifacts/adb-devices.txt 2>&1 || true
-          timeout 10s adb shell getprop sys.boot_completed > artifacts/android-boot-completed.txt 2>&1 || true
+          DEVICES="$(adb devices -l 2>&1 || true)"
+          BOOT_COMPLETED="$(timeout 10s adb shell getprop sys.boot_completed 2>&1 || true)"
+          SURFACEFLINGER="$(timeout 10s adb shell pidof surfaceflinger 2>&1 || true)"
+          {
+            echo '### Android emulator boot diagnostic'
+            echo "Devices: $DEVICES"
+            echo "sys.boot_completed: $BOOT_COMPLETED"
+            echo "surfaceflinger PID: $SURFACEFLINGER"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$BOOT_COMPLETED" != '1' ] || [ -z "$SURFACEFLINGER" ]; then
+            echo '::error title=Android emulator boot diagnostic::Emulator is not ready; inspect the step summary and artifact.'
+          fi
           if [ -f "$RUNNER_TEMP/android-sdkmanager.log" ]; then
             tail -n 1000 "$RUNNER_TEMP/android-sdkmanager.log" > artifacts/android-sdkmanager-tail.log
           fi
           if [ -f "$RUNNER_TEMP/android-wdio.log" ]; then
-            sed -E -e 's#To verify the email address .*#Auth Emulator verification link [REDACTED]#' -e 's#To reset the password for .*#Auth Emulator password reset link [REDACTED]#' -e 's#oobCode=[^&[:space:]]+#oobCode=[REDACTED]#g' "$RUNNER_TEMP/android-wdio.log" | tail -n 1000 > artifacts/android-wdio-tail.log
+            sed -E -e 's#To verify the email address .*#Auth Emulator verification link [REDACTED]#' -e 's#To reset the password for .*#Auth Emulator password reset link [REDACTED]#' -e 's#oobCode=[^&[:space:]]+#oobCode=[REDACTED]#g' -e 's#idToken=[^&[:space:]]+#idToken=[REDACTED]#g' -e 's#refreshToken=[^&[:space:]]+#refreshToken=[REDACTED]#g' -e 's#[[:alnum:]._%+-]+@example\.test#[TEST_EMAIL]#g' "$RUNNER_TEMP/android-wdio.log" | tail -n 1000 > artifacts/android-wdio-tail.log
           fi
           if [ -f "$RUNNER_TEMP/android-performance.log" ]; then
             tail -n 1000 "$RUNNER_TEMP/android-performance.log" > artifacts/android-performance-tail.log
@@ -284,10 +310,18 @@ jobs:
               echo '### WDIO iOS failure'
               echo 'Last 80 lines (Auth Emulator codes redacted):'
               echo '```text'
-              sed -E -e 's#To verify the email address .*#Auth Emulator verification link [REDACTED]#' -e 's#To reset the password for .*#Auth Emulator password reset link [REDACTED]#' -e 's#oobCode=[^&[:space:]]+#oobCode=[REDACTED]#g' "$IOS_WDIO_LOG" | tail -n 80
+              sed -E -e 's#To verify the email address .*#Auth Emulator verification link [REDACTED]#' -e 's#To reset the password for .*#Auth Emulator password reset link [REDACTED]#' -e 's#oobCode=[^&[:space:]]+#oobCode=[REDACTED]#g' -e 's#idToken=[^&[:space:]]+#idToken=[REDACTED]#g' -e 's#refreshToken=[^&[:space:]]+#refreshToken=[REDACTED]#g' -e 's#[[:alnum:]._%+-]+@example\.test#[TEST_EMAIL]#g' "$IOS_WDIO_LOG" | tail -n 80
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
-            echo "::error title=WDIO iOS failed::Exit code $TEST_STATUS; inspect the step summary."
+            SANITIZED_LOG="$RUNNER_TEMP/ios-wdio-sanitized.log"
+            sed -E -e 's#To verify the email address .*#Auth Emulator verification link [REDACTED]#' -e 's#To reset the password for .*#Auth Emulator password reset link [REDACTED]#' -e 's#oobCode=[^&[:space:]]+#oobCode=[REDACTED]#g' -e 's#idToken=[^&[:space:]]+#idToken=[REDACTED]#g' -e 's#refreshToken=[^&[:space:]]+#refreshToken=[REDACTED]#g' -e 's#[[:alnum:]._%+-]+@example\.test#[TEST_EMAIL]#g' "$IOS_WDIO_LOG" > "$SANITIZED_LOG"
+            ERROR_DETAIL="$(grep -Ei 'Error:|failed|failure|timeout|assertion|NoSuch|not found|Unable' "$SANITIZED_LOG" | tail -n 1 | cut -c1-400 || true)"
+            ERROR_DETAIL="${ERROR_DETAIL//'%'/'%25'}"
+            ERROR_DETAIL="${ERROR_DETAIL//$'\r'/'%0D'}"
+            ERROR_DETAIL="${ERROR_DETAIL//$'\n'/'%0A'}"
+            ERROR_DETAIL="${ERROR_DETAIL//'::'/'%3A%3A'}"
+            if [ -z "$ERROR_DETAIL" ]; then ERROR_DETAIL="Exit code $TEST_STATUS; inspect the step summary."; fi
+            echo "::error title=WDIO iOS failed::$ERROR_DETAIL"
             exit "$TEST_STATUS"
           fi
       - name: Capture iOS diagnostics
@@ -298,7 +332,7 @@ jobs:
             tail -n 1000 "$RUNNER_TEMP/ios-xcodebuild.log" > artifacts/ios-xcodebuild-tail.log
           fi
           if [ -f "$RUNNER_TEMP/ios-wdio.log" ]; then
-            sed -E -e 's#To verify the email address .*#Auth Emulator verification link [REDACTED]#' -e 's#To reset the password for .*#Auth Emulator password reset link [REDACTED]#' -e 's#oobCode=[^&[:space:]]+#oobCode=[REDACTED]#g' "$RUNNER_TEMP/ios-wdio.log" | tail -n 1000 > artifacts/ios-wdio-tail.log
+            sed -E -e 's#To verify the email address .*#Auth Emulator verification link [REDACTED]#' -e 's#To reset the password for .*#Auth Emulator password reset link [REDACTED]#' -e 's#oobCode=[^&[:space:]]+#oobCode=[REDACTED]#g' -e 's#idToken=[^&[:space:]]+#idToken=[REDACTED]#g' -e 's#refreshToken=[^&[:space:]]+#refreshToken=[REDACTED]#g' -e 's#[[:alnum:]._%+-]+@example\.test#[TEST_EMAIL]#g' "$RUNNER_TEMP/ios-wdio.log" | tail -n 1000 > artifacts/ios-wdio-tail.log
           fi
           xcrun simctl spawn booted log show --last 10m --style compact > artifacts/ios-system.log || true
       - uses: actions/upload-artifact@v4
