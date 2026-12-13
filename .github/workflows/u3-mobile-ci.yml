@@ -88,23 +88,37 @@ jobs:
               tail -n 80 "$TOOLS_LOG"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
-            echo "::error title=Android SDK tools install failed::sdkmanager exited with code $STATUS; see step summary."
+            ERROR_DETAIL="$(tail -n 5 "$TOOLS_LOG" | tr '\r\n' ' ' | cut -c1-400)"
+            ERROR_DETAIL="${ERROR_DETAIL//'%'/'%25'}"
+            ERROR_DETAIL="${ERROR_DETAIL//'::'/'%3A%3A'}"
+            if [ -z "$ERROR_DETAIL" ]; then ERROR_DETAIL="sdkmanager exited with code $STATUS."; fi
+            echo "::error title=Android SDK tools install failed::$ERROR_DETAIL"
             exit "$STATUS"
           fi
           set -o pipefail
           NEW_TOOLS="$(find "$SDK/cmdline-tools" -mindepth 1 -maxdepth 1 -type d -name 'latest-*' -print | sort -V | tail -n 1)"
           if [ -z "$NEW_TOOLS" ]; then
-            echo 'sdkmanager did not create an updated cmdline-tools/latest-* directory.' >> "$GITHUB_STEP_SUMMARY"
+            ERROR_DETAIL="No cmdline-tools/latest-* directory found under $SDK/cmdline-tools."
+            echo "$ERROR_DETAIL" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error title=Android SDK tools install failed::$ERROR_DETAIL"
             exit 1
           fi
           rm -rf "$TOOLS"
           mv "$NEW_TOOLS" "$TOOLS"
           VERSION="$("$TOOLS/bin/sdkmanager" --version | grep -Eo '^[0-9][0-9.]*' | head -n 1)"
-          if [ "$VERSION" != '22.0' ]; then
-            echo "Expected Command-line Tools 22.0; found ${VERSION:-unknown}." >> "$GITHUB_STEP_SUMMARY"
+          MINIMUM_VERSION='22.0'
+          LOWEST_VERSION="$(printf '%s\n%s\n' "$VERSION" "$MINIMUM_VERSION" | sort -V | head -n 1)"
+          if [ "$LOWEST_VERSION" != "$MINIMUM_VERSION" ]; then
+            ERROR_DETAIL="Expected Command-line Tools >= $MINIMUM_VERSION; found ${VERSION:-unknown}."
+            echo "$ERROR_DETAIL" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error title=Android SDK tools install failed::$ERROR_DETAIL"
             exit 1
           fi
-          "$TOOLS/bin/avdmanager" list device > /dev/null
+          if ! "$TOOLS/bin/avdmanager" list device > "$RUNNER_TEMP/android-avdmanager.log" 2>&1; then
+            tail -n 80 "$RUNNER_TEMP/android-avdmanager.log" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error title=Android SDK tools install failed::avdmanager list device failed; inspect step summary."
+            exit 1
+          fi
           echo "Using Android SDK Command-line Tools $VERSION"
       - run: npm ci
       - run: npx expo install --check
